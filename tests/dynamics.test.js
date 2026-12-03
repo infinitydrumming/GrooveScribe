@@ -243,10 +243,10 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(gains(0, 0)).toBeCloseTo(0.53);
-    expect(gains(0, 48)).toBeCloseTo(0.17);
-    expect(gains(0, 95)).toBeCloseTo(0.17);
-    expect(gains(1, 0)).toBeCloseTo(1.1);
+    expect(gains(0, 0)).toBeCloseTo(0.33);
+    expect(gains(0, 48)).toBeCloseTo(0.106);
+    expect(gains(0, 95)).toBeCloseTo(0.106);
+    expect(gains(1, 0)).toBeCloseTo(0.918);
   });
 
   it('gets louder note by note through a crescendo to the next level', () => {
@@ -259,12 +259,12 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(gains(0, 0)).toBeCloseTo(0.17);
+    expect(gains(0, 0)).toBeCloseTo(0.106);
     const middle = gains(0, 48);
-    expect(middle).toBeGreaterThan(0.17);
-    expect(middle).toBeLessThan(0.8);
-    expect(middle).toBeCloseTo(Math.sqrt(0.17 * 0.8)); // (evenly to the ear)
-    expect(gains(1, 0)).toBeCloseTo(0.8);
+    expect(middle).toBeGreaterThan(0.106);
+    expect(middle).toBeLessThan(0.565);
+    expect(middle).toBeCloseTo(Math.sqrt(0.106 * 0.565)); // (evenly to the ear)
+    expect(gains(1, 0)).toBeCloseTo(0.565);
   });
 
   it('goes one level on through a hairpin that just ends', () => {
@@ -277,8 +277,8 @@ describe('playback', () => {
       1,
       ticks
     );
-    expect(gains(0, 48)).toBeCloseTo(0.32); // mp
-    expect(gains(0, 90)).toBeCloseTo(0.32);
+    expect(gains(0, 48)).toBeCloseTo(0.188); // mp
+    expect(gains(0, 90)).toBeCloseTo(0.188);
   });
 
   it('plays fp forte on its note and piano after it, sfz well over the level on its note only', () => {
@@ -292,12 +292,12 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(gains(0, 0)).toBeCloseTo(0.8); // f
-    expect(gains(0, 6)).toBeCloseTo(0.17); // p after it
-    expect(gains(0, 48)).toBeCloseTo(0.8); // an sfz in p: at least f
-    expect(gains(0, 54)).toBeCloseTo(0.17); // then p again
+    expect(gains(0, 0)).toBeCloseTo(0.565); // f
+    expect(gains(0, 6)).toBeCloseTo(0.106); // p after it
+    expect(gains(0, 48)).toBeCloseTo(0.565); // an sfz in p: at least f
+    expect(gains(0, 54)).toBeCloseTo(0.106); // then p again
     expect(gains(1, 24)).toBeCloseTo(1.45); // an sfz in ff: as loud as fff
-    expect(gains(1, 30)).toBeCloseTo(1.1);
+    expect(gains(1, 30)).toBeCloseTo(0.918);
   });
 
   it('takes a hairpin to an fp to its forte, and through to an sfz one level on', () => {
@@ -310,8 +310,8 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(toFp(0, 90)).toBeLessThan(0.8);
-    expect(toFp(0, 90)).toBeGreaterThan(0.7);
+    expect(toFp(0, 90)).toBeLessThan(0.565);
+    expect(toFp(0, 90)).toBeGreaterThan(0.45);
     const toSfz = dynamicGains(
       [
         { bar: 0, at: 0, mark: 'p' },
@@ -321,8 +321,8 @@ describe('playback', () => {
       1,
       ticks
     );
-    expect(toSfz(0, 54)).toBeCloseTo(0.32); // mp after it
-    expect(toSfz(0, 48)).toBeCloseTo(0.8);
+    expect(toSfz(0, 54)).toBeCloseTo(0.188); // mp after it
+    expect(toSfz(0, 48)).toBeCloseTo(0.565);
   });
 
   it("gives a bar's slots their level, and notes a loudness of 1 to 127", () => {

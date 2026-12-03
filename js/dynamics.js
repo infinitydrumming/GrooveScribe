@@ -20,13 +20,13 @@ var TICKS_PER_QUARTER = 24;
 var LEVELS = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
 
 // each level's loudness, a share of the note's own (85 a normal note, at most 127).
-// The drums can't play much louder than a groove without dynamics (at fff the kick,
-// snare and hi-hat together already reach the most the speakers take), so the room
-// is made below, each step down a little more than the one above: 2.4 dB from fff
-// to ff, then 2.8, 3.6, 4.4, 5.5, 6.5 and 7.2 from pp to ppp (a normal note 3 there:
-// a note's loudness is a whole number, 1 at least). 32 dB from ppp to fff, p to f
-// 13.5 dB. (Steps of 2-3 dB all through, 18 dB in all, were too alike on a phone.)
-var GAINS = [0.035, 0.08, 0.17, 0.32, 0.53, 0.8, 1.1, 1.45];
+// fff is the most the speakers take (the kick, snare and hi-hat together reach it)
+// and ppp's normal note is 3 (a note's loudness is a whole number, 1 at least), so
+// the 32 dB between them is shared out about evenly: a normal note 3, 5, 9, 16,
+// 28, 48, 78, 123 from ppp to fff, 4-5 dB a level (a little less at the top and the
+// bottom). ff is about a groove without dynamics. (Steps of 2-3 dB at the top and
+// 5.5-7 at the bottom ran the loud levels together.)
+var GAINS = [0.035, 0.059, 0.106, 0.188, 0.33, 0.565, 0.918, 1.45];
 
 /** the level before a groove's first mark */
 var DEFAULT_LEVEL = 'mf';

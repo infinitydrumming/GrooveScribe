@@ -393,10 +393,10 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   the next mark written; on a bar's first note it ends on the bar before's last (no stub on a new line).
   Playback: `MIDI_from_HH_Snare_Kick_Arrays`' last argument, each slot's gain (null: as always); levels are
   read with the bars in order (a bar plays the same every time round); the alphabet's figures take their
-  ostinato bar's. fff (1.45) is about the most the speakers take (kick, snare and hi-hat together), so the
-  room is below: `GAINS` each step down a little more than the one above (2.4 dB fff→ff … 7.2 pp→ppp, ppp a
-  normal note's 3: velocities are whole numbers), 32 dB ppp–fff, f 0.8, mf 0.53 (85 → 45);
-  2–3 dB steps all through (18 dB) were too alike on a phone.
+  ostinato bar's. fff (1.45) is about the most the speakers take (kick, snare and hi-hat together); the
+  32 dB down to ppp's 3 (velocities are whole numbers) is shared about evenly: `GAINS` give a normal note 3, 5,
+  9, 16, 28, 48, 78, 123 (4–5 dB a level; ff about a groove without dynamics). 2–3 dB steps all through (18 dB)
+  were too alike on a phone; small steps at the top ran the loud levels together.
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own
   storage. Anything that lays the grid out again (add / remove / paste / "Add a copy") goes through
