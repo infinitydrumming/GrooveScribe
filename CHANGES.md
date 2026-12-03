@@ -26,8 +26,11 @@ The original copyright notices and credits are unchanged.
   A level a hairpin starts at is set just left of its note and one it ends at just
   right, so the hairpin never runs over its text.
 - Playback scales every drum's loudness by the level in effect, a hairpin's notes
-  getting louder or softer evenly to the ear (`js/midiFile.js`): mf before the first
-  mark, a little under a groove without dynamics, so f to fff have room.
+  getting louder or softer evenly to the ear (`js/midiFile.js`). fff is about the
+  most the speakers take, so the levels step down from there, 2.5 dB a level at the
+  top to 5 dB at the bottom (27 dB from ppp to fff, p to f 11 dB): f is about a
+  groove without dynamics, mf a little softer, and a groove plays at mf until its
+  first mark.
 - In the link as `Dyn=1:0:p,1:0:cresc,3:0:f` (bar, time in the bar at 24 ticks a
   quarter note, mark), so a mark keeps its time whatever the note setting; marks go
   with their bars when bars are added, copied or removed. Grooves without dynamics

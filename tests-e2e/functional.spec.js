@@ -1392,16 +1392,16 @@ test.describe('dynamics', () => {
 
     // the hi-hat getting louder hit by hit from p to f, then at f; as the groove's MIDI too
     const heard = velocitiesOf(await playing(page), 42);
-    expect(heard[0]).toBe(31); // p: 85 x 0.37
+    expect(heard[0]).toBe(19); // p: 85 x 0.22
     for (let i = 1; i < 8; i++) expect(heard[i]).toBeGreaterThan(heard[i - 1]);
-    expect(heard.slice(8)).toEqual(Array(8).fill(72)); // f: 85 x 0.85
+    expect(heard.slice(8)).toEqual(Array(8).fill(68)); // f: 85 x 0.8
     expect(velocitiesOf(await getMidi(page), 42)).toEqual(heard);
 
     // an sfz on bar 2's beat 3: that hit well over the f around it
     await choose(page, 24, '.dynOneNote .dynLevel:text-is("sfz")');
     expect(await page.evaluate(() => decodeURIComponent(location.search))).toContain(',2:48:sfz');
     expect(velocitiesOf(await playing(page), 42).slice(8)).toEqual([
-      72, 72, 72, 72, 116, 72, 72, 72,
+      68, 68, 68, 68, 109, 68, 68, 68,
     ]);
 
     // the link opens with them, the row shown
