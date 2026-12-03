@@ -1392,7 +1392,7 @@ test.describe('dynamics', () => {
 
     // the hi-hat getting louder hit by hit from p to f, then at f; as the groove's MIDI too
     const heard = velocitiesOf(await playing(page), 42);
-    expect(heard[0]).toBe(19); // p: 85 x 0.22
+    expect(heard[0]).toBe(14); // p: 85 x 0.17
     for (let i = 1; i < 8; i++) expect(heard[i]).toBeGreaterThan(heard[i - 1]);
     expect(heard.slice(8)).toEqual(Array(8).fill(68)); // f: 85 x 0.8
     expect(velocitiesOf(await getMidi(page), 42)).toEqual(heard);

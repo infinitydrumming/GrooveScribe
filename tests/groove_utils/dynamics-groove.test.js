@@ -59,7 +59,7 @@ describe("a groove's dynamics from its link", () => {
         .map(([, velocity]) => velocity);
     expect(hihat(GROOVE)).toEqual(Array(16).fill(85));
     const heard = hihat(GROOVE + '&Dyn=1:0:p,1:0:cresc,2:0:f');
-    expect(heard[0]).toBe(19); // p: 85 x 0.22
+    expect(heard[0]).toBe(14); // p: 85 x 0.17
     for (let i = 1; i < 8; i++) expect(heard[i]).toBeGreaterThan(heard[i - 1]);
     expect(heard.slice(8)).toEqual(Array(8).fill(68)); // f: 85 x 0.8
   });

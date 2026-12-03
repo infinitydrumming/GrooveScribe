@@ -394,7 +394,8 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   Playback: `MIDI_from_HH_Snare_Kick_Arrays`' last argument, each slot's gain (null: as always); levels are
   read with the bars in order (a bar plays the same every time round); the alphabet's figures take their
   ostinato bar's. fff (1.45) is about the most the speakers take (kick, snare and hi-hat together), so the
-  room is below: `GAINS` 2.5 dB a level at the top to 5 at the bottom, 27 dB ppp–fff, f 0.8, mf 0.55 (85 → 47);
+  room is below: `GAINS` each step down a little more than the one above (2.4 dB fff→ff … 7.2 pp→ppp, ppp a
+  normal note's 3: velocities are whole numbers), 32 dB ppp–fff, f 0.8, mf 0.53 (85 → 45);
   2–3 dB steps all through (18 dB) were too alike on a phone.
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own

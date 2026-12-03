@@ -243,9 +243,9 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(gains(0, 0)).toBeCloseTo(0.55);
-    expect(gains(0, 48)).toBeCloseTo(0.22);
-    expect(gains(0, 95)).toBeCloseTo(0.22);
+    expect(gains(0, 0)).toBeCloseTo(0.53);
+    expect(gains(0, 48)).toBeCloseTo(0.17);
+    expect(gains(0, 95)).toBeCloseTo(0.17);
     expect(gains(1, 0)).toBeCloseTo(1.1);
   });
 
@@ -259,11 +259,11 @@ describe('playback', () => {
       2,
       ticks
     );
-    expect(gains(0, 0)).toBeCloseTo(0.22);
+    expect(gains(0, 0)).toBeCloseTo(0.17);
     const middle = gains(0, 48);
-    expect(middle).toBeGreaterThan(0.22);
+    expect(middle).toBeGreaterThan(0.17);
     expect(middle).toBeLessThan(0.8);
-    expect(middle).toBeCloseTo(Math.sqrt(0.22 * 0.8)); // (evenly to the ear)
+    expect(middle).toBeCloseTo(Math.sqrt(0.17 * 0.8)); // (evenly to the ear)
     expect(gains(1, 0)).toBeCloseTo(0.8);
   });
 
@@ -277,8 +277,8 @@ describe('playback', () => {
       1,
       ticks
     );
-    expect(gains(0, 48)).toBeCloseTo(0.36); // mp
-    expect(gains(0, 90)).toBeCloseTo(0.36);
+    expect(gains(0, 48)).toBeCloseTo(0.32); // mp
+    expect(gains(0, 90)).toBeCloseTo(0.32);
   });
 
   it('plays fp forte on its note and piano after it, sfz well over the level on its note only', () => {
@@ -293,9 +293,9 @@ describe('playback', () => {
       ticks
     );
     expect(gains(0, 0)).toBeCloseTo(0.8); // f
-    expect(gains(0, 6)).toBeCloseTo(0.22); // p after it
+    expect(gains(0, 6)).toBeCloseTo(0.17); // p after it
     expect(gains(0, 48)).toBeCloseTo(0.8); // an sfz in p: at least f
-    expect(gains(0, 54)).toBeCloseTo(0.22); // then p again
+    expect(gains(0, 54)).toBeCloseTo(0.17); // then p again
     expect(gains(1, 24)).toBeCloseTo(1.45); // an sfz in ff: as loud as fff
     expect(gains(1, 30)).toBeCloseTo(1.1);
   });
@@ -321,7 +321,7 @@ describe('playback', () => {
       1,
       ticks
     );
-    expect(toSfz(0, 54)).toBeCloseTo(0.36); // mp after it
+    expect(toSfz(0, 54)).toBeCloseTo(0.32); // mp after it
     expect(toSfz(0, 48)).toBeCloseTo(0.8);
   });
 
