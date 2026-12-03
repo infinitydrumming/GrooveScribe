@@ -1,4 +1,4 @@
-// Modified by Infinity Drumming, 2026: 32nds and triplets together (the fine grid), a form of sections (ABAC), sections (A, B) and bar numbers, 32nds beat by beat, an exercise's practice settings and instructions, mid tom, crash and ride lines in URLs, full-editor links point to groove.infinitydrumming.com, ride accent, Brazilian swing, straight bars, flams / drags / ruffs on any line, a time signature per bar, practice timer, counting and its choices, more metronome clicks, diddle lines, beat-by-beat notes. See CHANGES.md.
+// Modified by Infinity Drumming, 2026: dynamics for the whole kit, 32nds and triplets together (the fine grid), a form of sections (ABAC), sections (A, B) and bar numbers, 32nds beat by beat, an exercise's practice settings and instructions, mid tom, crash and ride lines in URLs, full-editor links point to groove.infinitydrumming.com, ride accent, Brazilian swing, straight bars, flams / drags / ruffs on any line, a time signature per bar, practice timer, counting and its choices, more metronome clicks, diddle lines, beat-by-beat notes. See CHANGES.md.
 // URL <-> grooveData serialization (Step 2 extraction from groove_utils.js).
 // Pure module: it depends only on other pure modules (grooveData, musicMath,
 // noteArrays) — no GrooveUtils instance. GrooveUtils delegates its
@@ -25,6 +25,7 @@ import {
 } from './sections.js';
 import { practiceSettingsFromUrl, practiceSettingsToUrl } from './practiceSettings.js';
 import { countModeFromUrl, countModeToUrl } from './countModes.js';
+import { dynamicsFromUrl, dynamicsToUrl } from './dynamics.js';
 import {
   beatsFromList,
   beatsToList,
@@ -380,6 +381,11 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   );
   // Form=ABCA-ABCA: the order they play
   myGrooveData.sectionForm = formFromUrl(getQueryVariableFromString('Form', '', encodedURLData));
+  // Dyn=1:0:p,1:0:cresc,3:0:f: the whole kit's dynamics
+  myGrooveData.dynamics = dynamicsFromUrl(
+    getQueryVariableFromString('Dyn', '', encodedURLData),
+    myGrooveData.numberOfMeasures
+  );
 
   // a time signature for each bar, when they differ: every bar keeps the longest
   // bar's number of note slots, and each bar's notes are read into its own
@@ -644,6 +650,8 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   // the sections, only when there are any
   fullURL += sectionsForUrl(myGrooveData);
+  var dynamics = dynamicsToUrl(myGrooveData.dynamics);
+  if (dynamics) fullURL += '&Dyn=' + dynamics;
 
   // "Groove / click bars" practice option, only when it is on
   fullURL += grooveClickForUrl(myGrooveData);

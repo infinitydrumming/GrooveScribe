@@ -1,4 +1,4 @@
-// Modified by Infinity Drumming, 2026: 32nds and triplets together (the fine grid), 32nds beat by beat, tom rim clicks, crash and ride lines, crash 2 and splash sounds, one metronome click per bar, tom ghosts and accents, ride accent, Brazilian swing, swing in any time signature, straight bars, silent cursor markers, flams / drags / ruffs played as grace notes on any drum, a time signature per bar, exact tempo for swung and triplet notes, more metronome clicks, diddles, swing in notes beat by beat. See CHANGES.md.
+// Modified by Infinity Drumming, 2026: dynamics for the whole kit, 32nds and triplets together (the fine grid), 32nds beat by beat, tom rim clicks, crash and ride lines, crash 2 and splash sounds, one metronome click per bar, tom ghosts and accents, ride accent, Brazilian swing, swing in any time signature, straight bars, silent cursor markers, flams / drags / ruffs played as grace notes on any drum, a time signature per bar, exact tempo for swung and triplet notes, more metronome clicks, diddles, swing in notes beat by beat. See CHANGES.md.
 // MIDI-file generation (Step 2 extraction from groove_utils.js). Builds a
 // data:audio/midi URL from grooveData. Takes a GrooveUtils instance (gu) for
 // the note-scaling / triplet / metronome helpers; GrooveUtils delegates here.
@@ -85,6 +85,7 @@ import {
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
 import { barSig, fullSizeBar, isMixedMeter } from './barMeters.js';
+import { barTicksOf, dynamicGains, scaledVelocity, slotGains } from './dynamics.js';
 import { beatGroups, groupAt, hasBeatNotes } from './beatNotes.js';
 import {
   DEFAULT_GRACE_SPACING_MS,
@@ -206,7 +207,7 @@ function takeGraceNotes(HH_Array, Snare_Array, Kick_Array, Toms_Array, num_notes
 
 // The grace-note hits before one slot, as { before: ticks before the note,
 // note, velocity }, earliest first.
-function graceHitsForSlot(gu, midiTrack, slotGraces) {
+function graceHitsForSlot(gu, midiTrack, slotGraces, gain) {
   var spacingMs = gu.graceSpacingMs || DEFAULT_GRACE_SPACING_MS;
   var volume = gu.graceVolume || DEFAULT_GRACE_VOLUME;
   // the tempo this track was written at, else the player's
@@ -216,6 +217,7 @@ function graceHitsForSlot(gu, midiTrack, slotGraces) {
     return Math.max(1, Math.round((ms * tempo * 128) / 60000));
   };
   var velocity = Math.max(1, Math.round((constant_OUR_MIDI_VELOCITY_NORMAL * volume) / 100));
+  velocity = scaledVelocity(velocity, gain); // (the dynamics' level there)
   var hits = [];
   slotGraces.forEach(function (graces) {
     var spacing = ticks(graces.count > 1 ? spacingMs * DRAG_SPACING_FACTOR : spacingMs);
@@ -323,12 +325,12 @@ function addGraceHits(midiTrack, hits, gap) {
 
 // Grace notes for a bar's first slot, before the bar starts.  Returns the delay
 // before the bar's first note.
-function startBarGraceNotes(gu, midiTrack, graces) {
+function startBarGraceNotes(gu, midiTrack, graces, gain) {
   var firstOnTrack = !midiTrack.graceStarted;
   midiTrack.graceStarted = true;
   if (firstOnTrack) gu.graceLeadIn = null;
   if (!graces.bySlot[0] || gu.metronomeSolo) return 0;
-  var leadIn = graceHitsForSlot(gu, midiTrack, graces.bySlot[0]);
+  var leadIn = graceHitsForSlot(gu, midiTrack, graces.bySlot[0], gain);
   // the grace notes before the track's very first note, for a lead-in when playing starts
   if (firstOnTrack) gu.graceLeadIn = leadIn;
   if (!firstOnTrack) return addGraceHits(midiTrack, leadIn, 0);
@@ -337,9 +339,9 @@ function startBarGraceNotes(gu, midiTrack, graces) {
 }
 
 // Grace notes before slot i (i > 0), in the gap before it.  Returns the gap left.
-function slotGraceNotes(gu, midiTrack, graces, i, gap) {
+function slotGraceNotes(gu, midiTrack, graces, i, gap, gain) {
   if (i === 0 || !graces.bySlot[i] || gu.metronomeSolo) return gap;
-  return addGraceHits(midiTrack, graceHitsForSlot(gu, midiTrack, graces.bySlot[i]), gap);
+  return addGraceHits(midiTrack, graceHitsForSlot(gu, midiTrack, graces.bySlot[i], gain), gap);
 }
 
 /**
@@ -442,10 +444,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   timeSigBottom,
   swing_style,
   cursor_markers,
-  slot_spans
+  slot_spans,
+  slot_gains
 ) {
   // cursor_markers (optional): per slot, true adds a silent note that only moves
   // the playback cursor
+  // slot_gains (optional, Infinity Drumming, 2026): per slot, the dynamics' level,
+  // each drum's loudness scaled by it (see dynamics.js)
   // slot_spans (optional): per slot, how many slots its grid note lasts (for a
   // diddle's second stroke, and how a beat of notes beat by beat swings); else every
   // note lasts num_notes / num_notes_for_swing
@@ -490,7 +495,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   Snare_Array = graces.snare;
   Kick_Array = graces.kick;
   Toms_Array = graces.toms;
-  delay_for_next_note = startBarGraceNotes(gu, midiTrack, graces);
+  // a note's loudness at slot i's dynamics (as always without them)
+  var loud = function (velocity, i) {
+    return slot_gains ? scaledVelocity(velocity, slot_gains[i]) : velocity;
+  };
+  delay_for_next_note = startBarGraceNotes(gu, midiTrack, graces, slot_gains && slot_gains[0]);
 
   // how long each slot lasts, swing and all (notes beat by beat: each beat's own)
   var durations = [];
@@ -533,10 +542,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     addExtraHit(extraHits, {
       at: barTicks + noteTicks / 2,
       note: DIDDLE_PLAIN_SOUND[note] || note,
-      velocity:
+      velocity: loud(
         velocity == constant_OUR_MIDI_VELOCITY_ACCENT
           ? constant_OUR_MIDI_VELOCITY_NORMAL
           : velocity,
+        i
+      ),
     });
   };
 
@@ -546,7 +557,14 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     // the extra hits due by now, then grace notes before this slot's notes (the
     // first slot's went in above)
     writeExtraHits(barTicks);
-    delay_for_next_note = slotGraceNotes(gu, midiTrack, graces, i, delay_for_next_note);
+    delay_for_next_note = slotGraceNotes(
+      gu,
+      midiTrack,
+      graces,
+      i,
+      delay_for_next_note,
+      slot_gains && slot_gains[i]
+    );
 
     // Metronome sounds.
     /** @type {number | false} */
@@ -694,7 +712,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
           prev_hh_note = false;
           delay_for_next_note = 0; // zero the delay
         }
-        midiTrack.addNoteOn(midi_channel, hh_note, delay_for_next_note, hh_velocity);
+        midiTrack.addNoteOn(midi_channel, hh_note, delay_for_next_note, loud(hh_velocity, i));
         delay_for_next_note = 0; // zero the delay
         if (diddles.hh.slots[i]) addDiddleStroke(i, hh_note, hh_velocity);
 
@@ -759,7 +777,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       if (snare_note !== false) {
         //if(prev_snare_note != false)
         //	midiTrack.addNoteOff(midi_channel, prev_snare_note, 0);
-        midiTrack.addNoteOn(midi_channel, snare_note, delay_for_next_note, snare_velocity);
+        midiTrack.addNoteOn(midi_channel, snare_note, delay_for_next_note, loud(snare_velocity, i));
         delay_for_next_note = 0; // zero the delay
         //prev_snare_note = snare_note;
         if (diddles.snare.slots[i]) addDiddleStroke(i, snare_note, snare_velocity);
@@ -791,7 +809,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
           midi_channel,
           kick_note,
           delay_for_next_note,
-          constant_OUR_MIDI_VELOCITY_NORMAL
+          loud(constant_OUR_MIDI_VELOCITY_NORMAL, i)
         );
         delay_for_next_note = 0; // zero the delay
         //prev_kick_note = kick_note;
@@ -809,7 +827,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
           midi_channel,
           kick_splash_note,
           delay_for_next_note,
-          constant_OUR_MIDI_VELOCITY_NORMAL
+          loud(constant_OUR_MIDI_VELOCITY_NORMAL, i)
         );
         delay_for_next_note = 0; // zero the delay
         //prev_kick_splash_note = kick_splash_note;
@@ -911,7 +929,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
             }
           }
           if (tom_note !== false) {
-            midiTrack.addNoteOn(midi_channel, tom_note, delay_for_next_note, tom_velocity);
+            midiTrack.addNoteOn(midi_channel, tom_note, delay_for_next_note, loud(tom_velocity, i));
             delay_for_next_note = 0; // zero the delay
             if (diddles.toms[which_array] && diddles.toms[which_array].slots[i])
               addDiddleStroke(i, tom_note, tom_velocity);
@@ -1000,10 +1018,11 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
   midiTrack.setInstrument(0, 0x13);
 
   var swing_percentage = myGrooveData.swingPercent / 100;
+  var gains = grooveGains(myGrooveData); // (the dynamics' levels, null without)
 
   // bars with different time signatures: each bar with its own length and beats
   if (isMixedMeter(myGrooveData.barTimeSigs, myGrooveData.numberOfMeasures)) {
-    addMixedMeterBars(gu, midiTrack, myGrooveData, MIDI_type, swing_percentage);
+    addMixedMeterBars(gu, midiTrack, myGrooveData, MIDI_type, swing_percentage, gains);
     return 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
   }
 
@@ -1084,7 +1103,14 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
       myGrooveData.noteValue,
       myGrooveData.swingStyle || 'swing',
       undefined, // no cursor markers
-      slotSpansOf(myGrooveData, measureIndex, measure_notes)
+      slotSpansOf(myGrooveData, measureIndex, measure_notes),
+      gains &&
+        slotGains(
+          gains,
+          measureIndex,
+          measure_notes,
+          barTicksOf(myGrooveData.numBeats, myGrooveData.noteValue)
+        )
     );
   }
 
@@ -1095,7 +1121,7 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
 
 // The bars of a groove whose bars have different time signatures, one at a time,
 // each scaled to its own number of notes and played in its own time signature.
-function addMixedMeterBars(gu, midiTrack, gd, MIDI_type, swing_percentage) {
+function addMixedMeterBars(gu, midiTrack, gd, MIDI_type, swing_percentage, gains) {
   for (var bar = 0; bar < gd.numberOfMeasures; bar++) {
     var notes = fullSizeBar(gd, bar);
     gu.MIDI_from_HH_Snare_Kick_Arrays(
@@ -1113,7 +1139,21 @@ function addMixedMeterBars(gu, midiTrack, gd, MIDI_type, swing_percentage) {
       notes.sig.bottom,
       gd.swingStyle || 'swing',
       undefined, // no cursor markers
-      slotSpansOf(gd, bar, notes.hh.length)
+      slotSpansOf(gd, bar, notes.hh.length),
+      gains && slotGains(gains, bar, notes.hh.length, barTicksOf(notes.sig.top, notes.sig.bottom))
     );
   }
+}
+
+/**
+ * A groove's dynamics' levels (Infinity Drumming, 2026): a function of (bar,
+ * ticks), null without dynamics. See dynamics.js.
+ * @param {import('./grooveData.js').GrooveData} gd
+ */
+function grooveGains(gd) {
+  if (!gd.dynamics || !gd.dynamics.length) return null;
+  return dynamicGains(gd.dynamics, gd.numberOfMeasures, function (bar) {
+    var sig = (gd.barTimeSigs && gd.barTimeSigs[bar]) || { top: gd.numBeats, bottom: gd.noteValue };
+    return barTicksOf(sig.top, sig.bottom);
+  });
 }

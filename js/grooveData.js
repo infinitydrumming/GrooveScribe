@@ -1,4 +1,4 @@
-// Modified by Infinity Drumming, 2026: a form of sections (ABAC), sections (A, B) and bar numbers, 32nds beat by beat, crash and ride lines, Brazilian swing, straight bars, grace-note settings, a time signature per bar, practice timer, counting and its choices, more metronome clicks, diddles and beat-by-beat notes, an exercise's practice settings and instructions. See CHANGES.md.
+// Modified by Infinity Drumming, 2026: dynamics for the whole kit, a form of sections (ABAC), sections (A, B) and bar numbers, 32nds beat by beat, crash and ride lines, Brazilian swing, straight bars, grace-note settings, a time signature per bar, practice timer, counting and its choices, more metronome clicks, diddles and beat-by-beat notes, an exercise's practice settings and instructions. See CHANGES.md.
 // grooveData — the central data contract for Groove Scribe.
 //
 // A GrooveData describes a single groove: its time signature, subdivision and
@@ -103,6 +103,9 @@ const EMPTY_NOTE_ARRAY = [
  *   its first bar's).
  * @property {number[]} barEndings  Per bar: the time through its repeated section it plays (1st
  *   / 2nd time endings), 0 for every time (see sections.js). URL "Endings=8:1,9-10:2".
+ * @property {Array<{bar: number, at: number, mark: string}>} dynamics  The whole kit's dynamics:
+ *   marks (ppp-fff, "subp"..., "cresc" / "dim" / "end") at a time (24 ticks a quarter note) in
+ *   a bar (from 0), see dynamics.js. URL "Dyn=1:0:p,1:0:cresc,3:0:f".
  * @property {string} sectionForm  The order the sections play ("ABAC", "ABCA ABCA"), '' for in
  *   order (see sections.js). URL "Form=ABCA-ABCA".
  * @property {Array<{top: number, bottom: number}>} barTimeSigs  Each bar's time signature when
@@ -175,6 +178,7 @@ export function createGrooveData(config = {}) {
     sectionRepeats: [],
     barEndings: [], // each bar's ending: the time through its section it plays, 0 every time
     sectionForm: '', // the order the sections play ("ABAC"), '' for in order
+    dynamics: [], // the whole kit's dynamics, see dynamics.js
     barTimeSigs: [],
     graceSpacingMs: DEFAULT_GRACE_SPACING_MS,
     graceVolume: DEFAULT_GRACE_VOLUME,

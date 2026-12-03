@@ -11,6 +11,31 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-03 — Dynamics for the whole kit
+
+- Dynamics, ppp to fff, with crescendo and diminuendo hairpins, subito ("sub. p"),
+  fp (that note forte, piano after) and sfz (that note strongly accented), for the
+  whole kit (`js/dynamics.js`). The DYNAMICS button shows a row under each
+  bar's notes; tapping a place gives a menu of levels, sub. levels, cresc. / dim.
+  from here, the end of one, or clear (`js/viewHtml.js`, `js/groove_writer.js`,
+  `index.html`, `css/infinity_layout.css`).
+- The music writes them under the stave with abc2svg's own dynamics and hairpins, on
+  the hidden notes of the stickings voice (`js/abcNotation.js`); a hairpin runs to
+  the next mark written (ending on the last note before a bar line when that mark
+  is on the bar's first note), and "sub.", fp and sfz are decorations of their own.
+  A level a hairpin starts at is set just left of its note and one it ends at just
+  right, so the hairpin never runs over its text.
+- Playback scales every drum's loudness by the level in effect, a hairpin's notes
+  getting louder or softer evenly to the ear (`js/midiFile.js`). fff is about the
+  most the speakers take and ppp's normal note is 3, and the 32 dB between them is
+  shared about evenly, 4-5 dB a level (a normal note 3, 5, 9, 16, 28, 48, 78, 123
+  from ppp to fff): ff is about a groove without dynamics, and a groove plays at mf
+  until its first mark.
+- In the link as `Dyn=1:0:p,1:0:cresc,3:0:f` (bar, time in the bar at 24 ticks a
+  quarter note, mark), so a mark keeps its time whatever the note setting; marks go
+  with their bars when bars are added, copied or removed. Grooves without dynamics
+  are unchanged, to the byte.
+
 ## 2026-11-26 — Short links for very long grooves
 
 - Save & Share's short link turned down a groove whose link was over 8,000

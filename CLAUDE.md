@@ -17,8 +17,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **1312 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
-| `npm run test:e2e`     | Playwright golden-master — **148 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **1336 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
+| `npm run test:e2e`     | Playwright golden-master — **150 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~75 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~172 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -117,6 +117,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `soundLoading.js` — loading the drum sounds again when a try fails or stalls (MIDI.js waits for ever), and
   the "didn't load" bar (`#soundsBar`, the editor only: `gu.soundsBar`); groove_utils watches MIDI.js's
   soundfont requests (`DOMLoader.sendRequest`) and lets `MIDI.WebAudio.connect` run only until the sounds are in.
+- `dynamics.js` — whole-kit dynamics (`Dyn=1:0:p,1:0:cresc,3:0:f`: bar, ticks at 24 a quarter note, mark):
+  ppp–fff, subito (`subp`), `fp` / `sfz` (one note's level, in the level's place), `cresc` / `dim` hairpins
+  and their `end`; marks by time in the bar (they survive note
+  setting changes; `marksOfNewBars` follows bars through `keepingMutes`); the music's decorations for the bars
+  as written (`writtenDecorations`) and the playback loudness (`dynamicGains`, `scaledVelocity`).
 - `lineStartNumbers.js` — the bar numbers starting lines, kept out of abc2svg's layout (through its
   `get_abcmodel` hook) and written in afterwards where abc2svg would have put them (see the engraving gotcha).
 
@@ -378,6 +383,20 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   SHA-256): `/s/<code>` (`functions/s/[code].js`) redirects to the full groove up to `LONGEST_ADDRESS` (8,000);
   a longer groove (up to 100,000) opens as `/?s=<code>`, and `js/main.js` fetches `/api/link/<code>` and
   `replaceState`s its groove into the address (a top-level await) before `new GrooveWriter()` reads it.
+- **Dynamics** (`dynamics.js`): written as abc2svg decorations (`!p!`, `!crescendo(!`...) on the stickings
+  voice's hidden notes (`withDecorations`, merged after the counts are worked out; a slot with none gets an `x`),
+  `%%volume below` / `%%dynamic below` and our own `%%deco`s before `K:` (subito `$3sub.$0 p`, `fp`, `sfz` as
+  text, and with hairpins each level's `L` / `R` forms: set left of a note a hairpin starts at, right of one it
+  ends at, as abc2svg draws hairpins from / to the note itself; only with marks: every other groove's music is
+  byte-identical). Where the stickings voice is written again (the
+  click's count, counts laid over a triplet beat) `keepDecorations` moves them over by time. A hairpin ends at
+  the next mark written; on a bar's first note it ends on the bar before's last (no stub on a new line).
+  Playback: `MIDI_from_HH_Snare_Kick_Arrays`' last argument, each slot's gain (null: as always); levels are
+  read with the bars in order (a bar plays the same every time round); the alphabet's figures take their
+  ostinato bar's. fff (1.45) is about the most the speakers take (kick, snare and hi-hat together); the
+  32 dB down to ppp's 3 (velocities are whole numbers) is shared about evenly: `GAINS` give a normal note 3, 5,
+  9, 16, 28, 48, 78, 123 (4–5 dB a level; ff about a groove without dynamics). 2–3 dB steps all through (18 dB)
+  were too alike on a phone; small steps at the top ran the loud levels together.
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own
   storage. Anything that lays the grid out again (add / remove / paste / "Add a copy") goes through

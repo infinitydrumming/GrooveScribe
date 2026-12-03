@@ -5,7 +5,7 @@
 // Original Creation date: Feb 2015.
 //
 //  Copyright 2015-2020 Lou Montulli, Mike Johnston
-//  Modified by Infinity Drumming, 2026: 32nds and triplets together (the fine grid), playing along with a song, a form of sections (ABAC), triplets keeping the phrase, a bar's eraser, copied notes in other tabs, sections (A, B) and bar numbers, 32nds beat by beat, tom rim clicks, practise some bars of a permutation, an exercise's practice settings and instructions in its link, mid tom, hi-hat foot, crash and ride lines, collapsing tom lines, copy / paste a bar, metronome bar click and groove / click bars, tom ghosts and accents, page title, ride accent, snare click adds a normal hit, permutations from the figure layout with repeats, alternating kick / snare permutations, auto-scroll switch, Brazilian swing, swung click in click-only bars, straight bars in a swung groove, speed-up target tempo, groove / click bars counted bar by bar, cursor timing and Brazilian-swing cursor snapping, groove / click bars in permutations, no cursor during the count-in, cursor through the click-only bars, exact tempo for swung and triplet notes, practice timer and speed-up every so many bars, counting over the notes, Save & Share with My Grooves and our own short links, title and author in the header, flams / drags / ruffs on every drum, a time signature for each bar with classic x/8 grouping, more metronome clicks, diddles, triplets in x/8 bars, notes beat by beat (quarter-note triplets), the counting choices, dense bars one a line on phones, a copy of a bar right after it, copy / paste through the device clipboard, muted lines kept as bars come and go, fat back kick permutations, permutations over a multi-bar ostinato, long music put on the page quickly, permutations in more time signatures, tempo changes heard from the next bar line, the rep counter, the permutations called the Alphabet, copying some notes, practising some bars of a groove, bar numbers starting lines kept out of the notes' way, trade bars with notes of their own beat by beat. See CHANGES.md.
+//  Modified by Infinity Drumming, 2026: dynamics for the whole kit, 32nds and triplets together (the fine grid), playing along with a song, a form of sections (ABAC), triplets keeping the phrase, a bar's eraser, copied notes in other tabs, sections (A, B) and bar numbers, 32nds beat by beat, tom rim clicks, practise some bars of a permutation, an exercise's practice settings and instructions in its link, mid tom, hi-hat foot, crash and ride lines, collapsing tom lines, copy / paste a bar, metronome bar click and groove / click bars, tom ghosts and accents, page title, ride accent, snare click adds a normal hit, permutations from the figure layout with repeats, alternating kick / snare permutations, auto-scroll switch, Brazilian swing, swung click in click-only bars, straight bars in a swung groove, speed-up target tempo, groove / click bars counted bar by bar, cursor timing and Brazilian-swing cursor snapping, groove / click bars in permutations, no cursor during the count-in, cursor through the click-only bars, exact tempo for swung and triplet notes, practice timer and speed-up every so many bars, counting over the notes, Save & Share with My Grooves and our own short links, title and author in the header, flams / drags / ruffs on every drum, a time signature for each bar with classic x/8 grouping, more metronome clicks, diddles, triplets in x/8 bars, notes beat by beat (quarter-note triplets), the counting choices, dense bars one a line on phones, a copy of a bar right after it, copy / paste through the device clipboard, muted lines kept as bars come and go, fat back kick permutations, permutations over a multi-bar ostinato, long music put on the page quickly, permutations in more time signatures, tempo changes heard from the next bar line, the rep counter, the permutations called the Alphabet, copying some notes, practising some bars of a groove, bar numbers starting lines kept out of the notes' way, trade bars with notes of their own beat by beat. See CHANGES.md.
 //
 //  This file is part of Project Groove Scribe.
 //
@@ -148,6 +148,20 @@ import { isTimedClick, parseMetronomeFrequency } from './metronome.js';
 import { MUTE_LINES, MAX_SPEED_UP_BARS } from './practiceSettings.js';
 import { COUNT_MODES } from './countModes.js';
 import {
+  barTicksOf,
+  decorationSlots,
+  dynamicGains,
+  dynamicsHeader,
+  isLevelMark,
+  isSubito,
+  levelOf,
+  marksAt,
+  marksOfNewBars,
+  setMark,
+  slotGains,
+  writtenDecorations,
+} from './dynamics.js';
+import {
   beatCharForDivision,
   beatChoices,
   beatGroups,
@@ -248,6 +262,11 @@ function GrooveWriter() {
   var class_bar_endings = [];
   // the order the sections play ("ABAC"), '' for in order
   var class_section_form = '';
+  // the whole kit's dynamics: marks at a time in a bar (Infinity Drumming, 2026),
+  // see dynamics.js; and whether the grid shows their row
+  /** @type {{bar: number, at: number, mark: string}[]} */
+  var class_dynamics = [];
+  var class_dynamics_shown = false;
   // each bar's time signature ({ top, bottom }) when the bars differ, else empty
   // (all bars are class_num_beats_per_measure / class_note_value_per_measure).
   // Every bar keeps class_notes_per_measure note slots (the longest bar's); a
@@ -465,6 +484,7 @@ function GrooveWriter() {
     'tom4-',
     'kick',
     'hhfoot',
+    'dynamics',
   ];
 
   // Hide each shorter bar's extra note slots on the grid (and the gaps between
@@ -3535,7 +3555,8 @@ function GrooveWriter() {
       true,
       class_num_beats_per_measure,
       class_note_value_per_measure,
-      beatGrid() ? beatPlanOfBar(gridBar) : undefined
+      beatGrid() ? beatPlanOfBar(gridBar) : undefined,
+      gridBarDecorations(gridBar, o.num_notes) // (its bar of the grid's dynamics)
     );
     root.myGrooveUtils.note_mapping_array = root.myGrooveUtils.note_mapping_array.concat(
       root.myGrooveUtils.create_note_mapping_array_for_highlighting(
@@ -3870,7 +3891,8 @@ function GrooveWriter() {
                 class_note_value_per_measure,
                 undefined, // the player's swing style
                 restMarkers(get_ostinato_bars() + t, o.num_notes, o, MIDI_type),
-                slotSpansOfBar(get_ostinato_bars() + t, o.num_notes) // (beat by beat)
+                slotSpansOfBar(get_ostinato_bars() + t, o.num_notes), // (beat by beat)
+                dynamicGainsOfBar(get_ostinato_bars() + t, o.num_notes)
               );
             });
         };
@@ -3899,7 +3921,8 @@ function GrooveWriter() {
                   { HH: o.HH, Snare: bars[k].snare, Kick: bars[k].kick, Toms: o.Toms },
                   MIDI_type
                 ),
-                slotSpansOfBar(k, o.num_notes) // (beat by beat)
+                slotSpansOfBar(k, o.num_notes), // (beat by beat)
+                dynamicGainsOfBar(k, o.num_notes)
               );
             });
           if (class_trade.after) playTrade();
@@ -3931,7 +3954,8 @@ function GrooveWriter() {
             { HH: HH_Array, Snare: Snare_Array, Kick: Kick_Array, Toms: Toms_Array },
             MIDI_type
           ),
-          slotSpansOfBar(0, num_notes) // diddles beat by beat
+          slotSpansOfBar(0, num_notes), // diddles beat by beat
+          dynamicGainsOfBar(0, num_notes)
         );
 
         for (i = 1; i < class_number_of_measures; i++) {
@@ -3980,7 +4004,8 @@ function GrooveWriter() {
               { HH: HH_Array, Snare: Snare_Array, Kick: Kick_Array, Toms: Toms_Array },
               MIDI_type
             ),
-            slotSpansOfBar(i, num_notes) // diddles beat by beat
+            slotSpansOfBar(i, num_notes), // diddles beat by beat
+            dynamicGainsOfBar(i, num_notes)
           );
         }
         break;
@@ -4030,6 +4055,9 @@ function GrooveWriter() {
       myGrooveData.barEndings.push(class_bar_endings[b] || 0);
     }
     myGrooveData.sectionForm = class_section_form;
+    myGrooveData.dynamics = class_dynamics.filter(function (m) {
+      return m.bar < class_number_of_measures;
+    });
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
     myGrooveData.graceSpacingMs = root.myGrooveUtils.graceSpacingMs;
     myGrooveData.graceVolume = root.myGrooveUtils.graceVolume;
@@ -4510,6 +4538,8 @@ function GrooveWriter() {
           );
         fullABC += musicBarsHeading();
 
+        var dynamicDecos = writtenBarsDecorations(shownBars); // (the dynamics as written)
+
         // "Straight" / "Swing" over the bars where the feel changes
         var feelMarkings = getFeelMarkings(
           shownBars.map(function (bar) {
@@ -4556,7 +4586,8 @@ function GrooveWriter() {
             true,
             barSigOf(i).top,
             barSigOf(i).bottom,
-            beatPlanOfBar(i)
+            beatPlanOfBar(i),
+            writtenBarDecorations(dynamicDecos, shown, i, num_notes)
           );
           barABC = grooveBarInMusic(barABC, music, shown, numbered, addon_abc);
           fullABC += addFeelMarking(barABC, feelMarkings[shown]);
@@ -4574,7 +4605,7 @@ function GrooveWriter() {
         break;
     }
 
-    return fullABC;
+    return withDynamicsHeader(fullABC); // (dynamics under the stave)
   }
 
   // this is called by a bunch of places anytime we modify the musical notes on the page
@@ -4590,6 +4621,7 @@ function GrooveWriter() {
 
     clearHiddenBarSlots();
     refreshHeaderTitle();
+    refreshDynamicsRow();
     var fullABC = generate_ABC(renderWidth);
     var abcSource = /** @type {HTMLTextAreaElement} */ (document.getElementById('ABCsource'));
 
@@ -4953,6 +4985,8 @@ function GrooveWriter() {
             return bars.concat(newBars(bar));
           }, []);
         setMutesFromLink(moved);
+        // (the dynamics go with their bars too)
+        class_dynamics = marksOfNewBars(class_dynamics, newBars);
       }
     } finally {
       class_holding_url = holding;
@@ -4960,6 +4994,170 @@ function GrooveWriter() {
     if (result !== false && !holding) root.updateCurrentURL();
     return result;
   }
+
+  // --- Dynamics for the whole kit (Infinity Drumming, 2026) ----------------------
+  // A row under each bar's notes: tap a place for a level (ppp to fff, or subito),
+  // a crescendo or diminuendo from there, or the end of one. The marks keep their
+  // time in the bar whatever the note setting (see dynamics.js); the music writes
+  // them under the stave, and playback follows them.
+  var class_dynamics_place = { bar: 0, at: 0 }; // where the menu was opened
+
+  // how long a bar is, in the dynamics' ticks
+  function barTicks(bar) {
+    var sig = barSigOf(bar);
+    return barTicksOf(sig.top, sig.bottom);
+  }
+
+  // a grid note's place: its bar and its time in the bar
+  function dynamicsPlace(id) {
+    var bar = Math.floor(id / class_notes_per_measure);
+    var slot = id % class_notes_per_measure;
+    return { bar: bar, at: Math.round((slot * barTicks(bar)) / barCountOf(bar)) };
+  }
+
+  // the grid note a mark is on (the one at, or last before, its time)
+  function dynamicsCellOf(mark) {
+    var slot = Math.floor((mark.at * barCountOf(mark.bar)) / barTicks(mark.bar) + 1e-9);
+    return mark.bar * class_notes_per_measure + Math.min(slot, barCountOf(mark.bar) - 1);
+  }
+
+  // the loudness of a grid bar's slots as it plays (null: as always)
+  function dynamicGainsOfBar(bar, slots) {
+    if (!class_dynamics.length) return null;
+    var gains = dynamicGains(class_dynamics, class_number_of_measures, barTicks);
+    return slotGains(gains, bar, slots, barTicks(bar));
+  }
+
+  // a grid bar's dynamics on its `slots` full-size slots, the grid's bars in order
+  // (the alphabet's bars: each figure over an ostinato bar has that bar's)
+  function gridBarDecorations(bar, slots) {
+    if (!class_dynamics.length) return null;
+    var decos = writtenDecorations(allBars(), class_dynamics, barTicks);
+    return decorationSlots(decos[bar], slots, barTicks(bar));
+  }
+
+  // the dynamics of the bars written, in order (null with none)
+  function writtenBarsDecorations(written) {
+    return class_dynamics.length ? writtenDecorations(written, class_dynamics, barTicks) : null;
+  }
+
+  // the `shown`-th bar written (grid bar `bar`): its dynamics on its `slots` slots
+  function writtenBarDecorations(decos, shown, bar, slots) {
+    return decos ? decorationSlots(decos[shown], slots, barTicks(bar)) : null;
+  }
+
+  // the music's header with the lines dynamics need
+  function withDynamicsHeader(abc) {
+    if (!class_dynamics.length) return abc;
+    return abc.replace(/^K:/m, dynamicsHeader(class_dynamics) + 'K:');
+  }
+
+  // what a place in the row shows for its marks
+  function dynamicsCellHTML(marks) {
+    return marks
+      .map(function (mark) {
+        if (isSubito(mark))
+          return (
+            '<span class="dynSub">sub.</span><span class="dynText">' + levelOf(mark) + '</span>'
+          );
+        if (isLevelMark(mark)) return '<span class="dynText">' + mark + '</span>';
+        return (
+          '<span class="dynHairpin">' + { cresc: '&lt;', dim: '&gt;', end: '|' }[mark] + '</span>'
+        );
+      })
+      .join('');
+  }
+
+  // the row as the marks are, the places a hairpin covers shaded; and the row
+  // shown or hidden
+  function refreshDynamicsRow() {
+    var container = document.getElementById('measureContainer');
+    if (container) container.classList.toggle('showDynamics', class_dynamics_shown);
+    if (document.getElementById('showHideDynamicsButton'))
+      addOrRemoveKeywordFromClassById(
+        'showHideDynamicsButton',
+        'ClickToHide',
+        class_dynamics_shown
+      );
+    var byCell = dynamicsByCell();
+    var running = ''; // (the hairpin running through the places)
+    for (var id = 0; id < class_notes_per_measure * class_number_of_measures; id++) {
+      var marks = byCell[id] || [];
+      if (marks.length) running = hairpinStarted(marks);
+      showDynamicsCell(document.getElementById('dynamics' + id), marks, running);
+    }
+  }
+
+  // each grid note's marks
+  function dynamicsByCell() {
+    var byCell = {};
+    class_dynamics.forEach(function (m) {
+      if (m.bar >= class_number_of_measures || m.at >= barTicks(m.bar)) return;
+      var id = dynamicsCellOf(m);
+      if (!byCell[id]) byCell[id] = [];
+      byCell[id].push(m.mark);
+    });
+    return byCell;
+  }
+
+  // the hairpin a place's marks start ('' for none)
+  function hairpinStarted(marks) {
+    if (marks.indexOf('cresc') >= 0) return 'cresc';
+    return marks.indexOf('dim') >= 0 ? 'dim' : '';
+  }
+
+  function showDynamicsCell(cell, marks, running) {
+    if (!cell) return;
+    cell.innerHTML = dynamicsCellHTML(marks);
+    cell.classList.toggle('dynOn', marks.length > 0);
+    cell.classList.toggle('dynCresc', running == 'cresc');
+    cell.classList.toggle('dynDim', running == 'dim');
+  }
+
+  // the menu of a place in the row, its marks ticked
+  root.dynamicsClick = function (event, id) {
+    // (a place shows marks between its note and the next too, e.g. after 16ths
+    // became 8ths: the menu is theirs)
+    var shown = class_dynamics.filter(function (m) {
+      return m.bar < class_number_of_measures && dynamicsCellOf(m) == id;
+    });
+    class_dynamics_place = shown.length
+      ? { bar: shown[0].bar, at: shown[0].at }
+      : dynamicsPlace(id);
+    var menu = document.getElementById('dynamicsContextMenu');
+    if (!menu) return;
+    var here = marksAt(class_dynamics, class_dynamics_place.bar, class_dynamics_place.at).map(
+      function (m) {
+        return m.mark;
+      }
+    );
+    Array.prototype.forEach.call(menu.querySelectorAll('[onclick]'), function (item) {
+      var said = /dynamicsPopupClick\("([a-z]+)"\)/.exec(item.getAttribute('onclick') || '');
+      item.classList.toggle('chosen', !!said && here.indexOf(said[1]) >= 0);
+    });
+    if (!event) event = window.event;
+    if (event && (event.clientX || event.clientY)) {
+      menu.style.top = event.clientY - 30 + 'px';
+      menu.style.left = event.clientX - 75 + 'px';
+    }
+    root.myGrooveUtils.toggleContextMenu(menu, event && event.currentTarget);
+  };
+
+  // a mark chosen from the menu (or "clear")
+  root.dynamicsPopupClick = function (mark) {
+    // (closed now, even for a tap sooner than the page's own closing click)
+    root.myGrooveUtils.hideContextMenu(document.getElementById('dynamicsContextMenu'));
+    var place = class_dynamics_place;
+    class_dynamics = setMark(class_dynamics, place.bar, place.at, mark);
+    updateSheetMusic(); // (the row, the music, the link)
+  };
+
+  // the DYNAMICS button: the row under every bar shown or hidden (the marks stay)
+  root.showHideDynamics = function (force, show) {
+    class_dynamics_shown = force ? !!show : !class_dynamics_shown;
+    refreshDynamicsRow();
+    return false;
+  };
 
   // --- Straight bars in a swung groove ----------------------------------------
   // Each bar has a switch under its copy / paste buttons: swung bars use the swing
@@ -5880,6 +6078,7 @@ function GrooveWriter() {
     class_section_repeats = [];
     class_bar_endings = [];
     class_section_form = '';
+    class_dynamics = [];
     class_practise_bars = '';
     class_permutation_bars = '';
     refreshSectionButtons();
@@ -8067,7 +8266,8 @@ function GrooveWriter() {
         { HH: HH_Array, Snare: Snare_Array, Kick: Kick_Array, Toms: Toms_Array },
         MIDI_type
       ),
-      slotSpansOfBar(bar, num_notes) // diddles beat by beat
+      slotSpansOfBar(bar, num_notes), // diddles beat by beat
+      dynamicGainsOfBar(bar, num_notes)
     );
   }
 
@@ -8128,7 +8328,8 @@ function GrooveWriter() {
         { HH: o.HH, Snare: bar.snare, Kick: bar.kick, Toms: o.Toms },
         'our_MIDI'
       ),
-      slotSpansOfBar(at.gridBar, o.num_notes) // (beat by beat)
+      slotSpansOfBar(at.gridBar, o.num_notes), // (beat by beat)
+      dynamicGainsOfBar(at.gridBar, o.num_notes)
     );
   }
 
@@ -9161,6 +9362,8 @@ function GrooveWriter() {
     class_bar_endings = (myGrooveData.barEndings || []).slice();
     class_section_form = myGrooveData.sectionForm || '';
     refreshSectionButtons();
+    class_dynamics = (myGrooveData.dynamics || []).slice();
+    if (class_dynamics.length) class_dynamics_shown = true;
     root.myGrooveUtils.setSwing(myGrooveData.swingPercent);
     root.myGrooveUtils.setSwingStyle(myGrooveData.swingStyle);
     root.myGrooveUtils.setGraceSpacingMs(myGrooveData.graceSpacingMs);
