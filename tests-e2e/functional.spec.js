@@ -1,7 +1,15 @@
 import fs from 'fs';
 import { test, expect, blockOutsideRequests } from './fixtures.js';
 import { grooveUrl } from './corpus.js';
-import { loadGroove, getSvg, grooveData, soundOf, cursorMarkers, getMidi } from './helpers.js';
+import {
+  loadGroove,
+  getSvg,
+  grooveData,
+  soundOf,
+  cursorMarkers,
+  getMidi,
+  velocitiesOf,
+} from './helpers.js';
 
 // Functional end-to-end flows: drive the real UI and assert observable results.
 // These cover the wiring the jsdom unit tests can only approximate — real clicks,
@@ -1345,5 +1353,74 @@ test.describe('a short link to a very long groove', () => {
     expect((await grooveData(page)).numberOfMeasures).toBe(2);
     expect((await grooveData(page)).tempo).toBe(95);
     await expect(page.locator('#tuneTitle')).toHaveValue('Long Link');
+  });
+});
+
+// Infinity Drumming, 2026: dynamics for the whole kit
+test.describe('dynamics', () => {
+  const groove =
+    '?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|' +
+    '&S=|----o-------o---|----o-------o---|&K=|o-------o-------|o-------o-------|';
+  // a place's menu opened (and a moment, as a person takes: menus arm their
+  // closing click 100 ms after opening), then a choice in it
+  const choose = async (page, slot, item) => {
+    await page.click('#dynamics' + slot);
+    await page.waitForTimeout(150);
+    await page.click('#dynamicsContextMenu ' + item);
+  };
+  const level = (page, slot, mark) =>
+    choose(page, slot, '.dynLevels:not(.dynSubito) .dynLevel:text-is("' + mark + '")');
+
+  test('marks from the row are drawn under the stave, carried by the link, and heard', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(groove));
+    expect(await page.isVisible('#dynamics0')).toBe(false); // (shown with the button)
+    await page.click('#showHideDynamicsButton');
+    await level(page, 0, 'p');
+    await choose(page, 0, 'li:has-text("cresc. from here")');
+    await level(page, 16, 'f');
+    const link = await page.evaluate(() => decodeURIComponent(location.search));
+    expect(link).toContain('&Dyn=1:0:p,1:0:cresc,2:0:f');
+
+    // abc2svg's own dynamics and a hairpin, under the stave
+    const abc = await page.inputValue('#ABCsource');
+    expect(abc).toContain('%%volume below');
+    expect(abc).toMatch(/!pL!!crescendo\(!/); // (p just left of its note)
+    expect(abc).toContain('!crescendo)!');
+    expect(await getSvg(page)).toMatch(/italic[^>]*>\s*p\s*</);
+
+    // the hi-hat getting louder hit by hit from p to f, then at f; as the groove's MIDI too
+    const heard = velocitiesOf(await playing(page), 42);
+    expect(heard[0]).toBe(31); // p: 85 x 0.37
+    for (let i = 1; i < 8; i++) expect(heard[i]).toBeGreaterThan(heard[i - 1]);
+    expect(heard.slice(8)).toEqual(Array(8).fill(72)); // f: 85 x 0.85
+    expect(velocitiesOf(await getMidi(page), 42)).toEqual(heard);
+
+    // the link opens with them, the row shown
+    await loadGroove(page, page.url());
+    expect(await page.isVisible('#dynamics0')).toBe(true);
+    expect(await page.textContent('#dynamics0')).toBe('p<');
+    expect(await page.textContent('#dynamics16')).toBe('f');
+  });
+
+  test('marks go with their bars, and keep their time in a new note setting', async ({ page }) => {
+    await loadGroove(page, grooveUrl(groove + '&Dyn=2:24:mf'));
+    const dyn = () =>
+      page.evaluate(() => decodeURIComponent(location.search).match(/Dyn=[^&]*/)[0]);
+    await page.evaluate(() => window.myGrooveWriter.duplicateMeasureButtonClick(1));
+    expect(await dyn()).toBe('Dyn=3:24:mf');
+    await page.evaluate(() => window.myGrooveWriter.closeMeasureButtonClick(1));
+    expect(await dyn()).toBe('Dyn=2:24:mf');
+    await page.evaluate(() => window.myGrooveWriter.changeDivision(8));
+    expect(await dyn()).toBe('Dyn=2:24:mf');
+    expect(await page.textContent('#dynamics10')).toBe('mf'); // bar 2's beat 2 in 8ths
+
+    // a mark between two 8ths (a 16th's place) shows on the 8th before it, whose menu is its
+    await loadGroove(page, grooveUrl(groove + '&Dyn=2:18:mf'));
+    await page.evaluate(() => window.myGrooveWriter.changeDivision(8));
+    expect(await page.textContent('#dynamics9')).toBe('mf');
+    await choose(page, 9, 'li:has-text("Clear this place")');
+    expect(await page.evaluate(() => location.search)).not.toContain('Dyn=');
   });
 });

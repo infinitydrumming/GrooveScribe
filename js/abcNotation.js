@@ -1,4 +1,4 @@
-// Modified by Infinity Drumming, 2026: 32nds and triplets together (the fine grid), section letters boxed and bar numbers by the stave, 32nds beat by beat, tom rim clicks, bar numbers in permutations, mid tom, crash 2 and splash; crash and ride lines; full note length for the kick & hi-hat foot in a chord; straight / swing markings, grace notes (flams, drags, ruffs) on any drum, a time signature per bar, classic beaming in x/8 bars, counting over the notes, swing / straight markings above the counts, diddles, triplets in x/8 bars, quarter-note triplets and beat-by-beat notes, the counting choices, dense bars one a line on phones, each glyph defined once in the music on the page. See CHANGES.md.
+// Modified by Infinity Drumming, 2026: dynamics for the whole kit, 32nds and triplets together (the fine grid), section letters boxed and bar numbers by the stave, 32nds beat by beat, tom rim clicks, bar numbers in permutations, mid tom, crash 2 and splash; crash and ride lines; full note length for the kick & hi-hat foot in a chord; straight / swing markings, grace notes (flams, drags, ruffs) on any drum, a time signature per bar, classic beaming in x/8 bars, counting over the notes, swing / straight markings above the counts, diddles, triplets in x/8 bars, quarter-note triplets and beat-by-beat notes, the counting choices, dense bars one a line on phones, each glyph defined once in the music on the page. See CHANGES.md.
 // ABC-notation generation (Step 2 extraction from groove_utils.js).
 // The public functions take a GrooveUtils instance (gu) for the note-scaling /
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
@@ -20,6 +20,14 @@ import {
 } from './musicMath.js';
 import { barSig, barStride, fullSizeBar, isMixedMeter } from './barMeters.js';
 import { gridOfBeats, hasBeatNotes, makeBeatPlan } from './beatNotes.js';
+import {
+  barTicksOf,
+  decorationSlots,
+  dynamicsHeader,
+  keepDecorations,
+  withDecorations,
+  writtenDecorations,
+} from './dynamics.js';
 import {
   clickCountBar,
   clickCountNotes,
@@ -328,7 +336,8 @@ function fineGridABC(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  beatPlan
+  beatPlan,
+  dynamics
 ) {
   var all = {
     sticking: sticking_array,
@@ -336,6 +345,7 @@ function fineGridABC(
     snare: snare_array,
     kick: kick_array,
     toms: toms_array || [],
+    dynamics: dynamics || null,
   };
   var sig = { top: timeSigTop, bottom: timeSigBottom };
   var bars = Math.max(1, Math.round(num_notes / notes_per_measure));
@@ -390,6 +400,9 @@ function fineBarABC(gu, all, from, count, groups, sig, kick_stems_up, post) {
     needs == FINE_DIVISION
       ? fineBar(gu, barLines(all, from, count, 1), beats, sig, kick_stems_up)
       : null;
+  // (dynamics between the coarser grid's slots go on the slot before them)
+  var dynamics = all.dynamics ? snappedDecorations(all.dynamics, from, count, step) : null;
+  if (fine && all.dynamics) fine.dynamics = all.dynamics.slice(from, from + count);
   // (on the Mixed grid a beat of 32nd notes is room for fineBeatABC's)
   var plain = fine ? beats.replace(/d/g, 's') : beats;
   return create_ABC_from_snare_HH_kick_arrays(
@@ -407,8 +420,21 @@ function fineBarABC(gu, all, from, count, groups, sig, kick_stems_up, post) {
     sig.top,
     sig.bottom,
     beats ? makeBeatPlan([plain], [sig], grid) : null,
-    fine
+    fine,
+    dynamics
   );
+}
+
+// Decorations on a grid's slots (`count` from `from`) moved onto every `step`-th
+// slot (each on the slot at or before it), one for each of those slots.
+function snappedDecorations(decorations, from, count, step) {
+  var out = [];
+  for (var i = 0; i < count; i += step) {
+    var deco = '';
+    for (var k = i; k < i + step && k < count; k++) deco += decorations[from + k] || '';
+    out.push(deco || false);
+  }
+  return out;
 }
 
 // a bar with both 32nd notes and triplets, on the fine grid, for fineBeatABC: its
@@ -451,6 +477,13 @@ function fineBeatABC(fine, i, beat) {
   });
   if (!group || group.char != 'd') return null;
   var sticking = fineCounts(fine).slice();
+  if (fine.dynamics) {
+    // (on the beat's own notes)
+    var snapped = snappedDecorations(fine.dynamics, at, group.span, group.step);
+    snapped.forEach(function (deco, k) {
+      if (deco) sticking[at + k * group.step] = deco + (sticking[at + k * group.step] || 'x');
+    });
+  }
   var written = evenNotesABC(
     sticking,
     fine.drums,
@@ -1815,7 +1848,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   timeSigTop,
   timeSigBottom,
   beatPlan,
-  fineBeats
+  fineBeats,
+  dynamics
 ) {
   if (time_division == FINE_DIVISION)
     return fineGridABC(
@@ -1831,7 +1865,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      beatPlan
+      beatPlan,
+      dynamics
     );
   var tripletBar = isTripletDivisionFromNotesPerMeasure(
     notes_per_measure,
@@ -1891,6 +1926,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   // counts over the beats as written (see withCountsOver)
   var beatMarks = count.mode && tripletBar ? [] : null;
   var counts = sticking_array.slice(); // (the writer leaves some out)
+  // the dynamics, on the stickings voice's hidden notes (Infinity Drumming, 2026)
+  sticking_array = withDecorations(sticking_array, dynamics);
   if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
     abc = snare_HH_kick_ABC_for_triplets(
       sticking_array,
@@ -1928,6 +1965,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
       numberOfMeasuresPerLine
     );
   }
+  var asWritten = abc; // (its stickings voice with the dynamics on it)
   if (count.clickBar)
     abc = withStickingsVoice(
       abc,
@@ -1961,7 +1999,24 @@ export function create_ABC_from_snare_HH_kick_arrays(
       post_voice_abc
     );
   }
-  return abc;
+  return withStickingsDecorations(asWritten, abc);
+}
+
+// The ABC with its stickings voice written again (the click's count, counts laid
+// over a beat) keeping the dynamics the voice had in `asWritten`.
+function withStickingsDecorations(asWritten, abc) {
+  if (abc === asWritten) return abc;
+  var voice = function (text) {
+    var start = text.indexOf('V:Stickings\n');
+    var end = text.indexOf('V:Hands');
+    return start < 0 || end < 0 ? null : { start: start, end: end, text: text.slice(start, end) };
+  };
+  var before = voice(asWritten);
+  var after = voice(abc);
+  if (!before || !after) return abc;
+  return (
+    abc.slice(0, after.start) + keepDecorations(before.text, after.text) + abc.slice(after.end)
+  );
 }
 
 // Infinity Drumming, 2026: what create_ABC_from_snare_HH_kick_arrays counts (see
@@ -2166,9 +2221,43 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
   }
 }
 
+/**
+ * A groove's dynamics with its bars written in order (Infinity Drumming, 2026): a
+ * bar's decorations on its `slots` full-size slots (null for none), and the lines
+ * the music's header needs; null with no dynamics.
+ */
+function grooveDynamics(gd) {
+  var marks = gd.dynamics || [];
+  if (!marks.length) return null;
+  var ticks = function (bar) {
+    var sig = barSig(gd.barTimeSigs, bar, gd.numBeats, gd.noteValue);
+    return barTicksOf(sig.top, sig.bottom);
+  };
+  var written = [];
+  for (var bar = 0; bar < gd.numberOfMeasures; bar++) written.push(bar);
+  var decos = writtenDecorations(written, marks, ticks);
+  return {
+    header: dynamicsHeader(marks),
+    ofBar: function (bar, slots) {
+      return decorationSlots(decos[bar], slots, ticks(bar));
+    },
+  };
+}
+
+// the music's header with the dynamics' lines before its K: line
+function withDynamicsHeader(abc, header) {
+  return header ? abc.replace(/^K:/m, header + 'K:') : abc;
+}
+
 function grooveDataABC(gu, myGrooveData, renderWidth) {
+  var dynamics = grooveDynamics(myGrooveData);
+  var abc = grooveDataABCOf(gu, myGrooveData, renderWidth, dynamics);
+  return dynamics ? withDynamicsHeader(abc, dynamics.header) : abc;
+}
+
+function grooveDataABCOf(gu, myGrooveData, renderWidth, dynamics) {
   if (isMixedMeter(myGrooveData.barTimeSigs, myGrooveData.numberOfMeasures))
-    return createMixedMeterABC(gu, myGrooveData, renderWidth);
+    return createMixedMeterABC(gu, myGrooveData, renderWidth, dynamics);
 
   var FullNoteStickingArray = scaleNoteArrayToFullSize(
     myGrooveData.sticking_array,
@@ -2280,9 +2369,25 @@ function grooveDataABC(gu, myGrooveData, renderWidth) {
       FullNoteHHArray,
       FullNoteSnareArray,
       FullNoteKickArray,
-      FullNoteTomsArray
+      FullNoteTomsArray,
+      dynamics
     );
     return fullABC;
+  }
+
+  // every bar's dynamics on its slots, one after another
+  var fullSlots = fullSizeSlots(
+    myGrooveData.timeDivision,
+    myGrooveData.numBeats,
+    myGrooveData.noteValue
+  );
+  var dynamicSlots = null;
+  if (dynamics) {
+    dynamicSlots = [];
+    for (var bar = 0; bar < myGrooveData.numberOfMeasures; bar++)
+      dynamicSlots = dynamicSlots.concat(
+        dynamics.ofBar(bar, fullSlots) || new Array(fullSlots).fill(false)
+      );
   }
 
   fullABC += gu.create_ABC_from_snare_HH_kick_arrays(
@@ -2294,11 +2399,12 @@ function grooveDataABC(gu, myGrooveData, renderWidth) {
     '|\n',
     FullNoteHHArray.length,
     myGrooveData.timeDivision,
-    fullSizeSlots(myGrooveData.timeDivision, myGrooveData.numBeats, myGrooveData.noteValue), // notes_per_measure, We scaled up to 48/32 above
+    fullSlots, // notes_per_measure, We scaled up to 48/32 above
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    beatPlanOf(myGrooveData, 0, myGrooveData.numberOfMeasures)
+    beatPlanOf(myGrooveData, 0, myGrooveData.numberOfMeasures),
+    dynamicSlots
   );
 
   gu.note_mapping_array = create_note_mapping_array_for_highlighting(
@@ -2325,7 +2431,8 @@ function createMeasureByMeasureABC(
   hhArray,
   snareArray,
   kickArray,
-  tomsArrays
+  tomsArrays,
+  dynamics
 ) {
   var notesPerMeasure = fullSizeSlots(
     myGrooveData.timeDivision,
@@ -2358,7 +2465,8 @@ function createMeasureByMeasureABC(
         myGrooveData.kickStemsUp,
         myGrooveData.numBeats,
         myGrooveData.noteValue,
-        beatPlanOf(myGrooveData, measure, measure + 1)
+        beatPlanOf(myGrooveData, measure, measure + 1),
+        dynamics ? dynamics.ofBar(measure, notesPerMeasure) : null
       ),
       feelMarkings[measure]
     );
@@ -2399,7 +2507,7 @@ export function addMeterChange(measureABC, sig) {
 // The ABC for a groove whose bars have different time signatures: bar by bar,
 // each with its own number of notes and beats, and the new time signature
 // written wherever it changes.
-function createMixedMeterABC(gu, myGrooveData, renderWidth) {
+function createMixedMeterABC(gu, myGrooveData, renderWidth, dynamics) {
   var gd = myGrooveData;
   var triplets = isTripletDivision(gd.timeDivision);
   var layout = musicLayout(
@@ -2473,7 +2581,8 @@ function createMixedMeterABC(gu, myGrooveData, renderWidth) {
       gd.kickStemsUp,
       sig.top,
       sig.bottom,
-      beatPlanOf(gd, bar, bar + 1)
+      beatPlanOf(gd, bar, bar + 1),
+      dynamics ? dynamics.ofBar(bar, fullCount) : null
     );
     var previous = bar > 0 ? gd.barTimeSigs[bar - 1] : null;
     if (previous && (previous.top != sig.top || previous.bottom != sig.bottom))

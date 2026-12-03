@@ -2151,3 +2151,135 @@ body.selectingNotes #measureContainer .notes-row-container {
     display: none;
   }
 }
+
+/* ---------- Dynamics for the whole kit (Infinity Drumming, 2026) ---------- */
+/* a row under each bar's notes, shown with the DYNAMICS button */
+.dynamics-row-container {
+  display: none;
+}
+#measureContainer.showDynamics .dynamics-row-container {
+  display: block;
+}
+.dynamics-label {
+  height: 25px;
+  padding-top: 9px;
+  padding-left: 1px;
+  background: #eee9f7;
+  color: #000;
+  font-size: 12px;
+  text-align: center;
+  cursor: default;
+}
+.dynamics-container {
+  height: 32px;
+  background: #eee9f7;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dynamic {
+  display: inline-block;
+  position: relative;
+  vertical-align: top;
+  width: 29px;
+  height: 100%;
+  margin-right: 2px;
+  margin-left: 2px;
+  border: 1px solid transparent;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+  font:
+    italic bold 17px/30px 'Times New Roman',
+    Times,
+    serif;
+  color: #1b1030;
+  cursor: pointer;
+}
+/* an empty place: a faint dot to tap */
+.dynamic:empty::before {
+  content: '\00b7';
+  font-style: normal;
+  font-weight: normal;
+  color: #b9b0c9;
+}
+.dynamic:hover {
+  border-color: #b9b0c9;
+  border-radius: 4px;
+}
+.dynamic .dynSub {
+  font-weight: normal;
+  font-size: 11px;
+  margin-right: 1px;
+}
+.dynamic .dynHairpin {
+  font:
+    bold 16px/30px Lato,
+    sans-serif;
+  color: #5b3fa0;
+}
+/* the places a crescendo or diminuendo covers */
+.dynamic.dynCresc,
+.dynamic.dynDim {
+  background-image: linear-gradient(#9b8bc0, #9b8bc0);
+  background-size: 100% 2px;
+  background-position: left bottom 5px;
+  background-repeat: no-repeat;
+}
+#bottomButtonRow .dynamicsButtonIcon {
+  font:
+    italic bold 16px/18px 'Times New Roman',
+    Times,
+    serif;
+}
+#bottomButtonRow #showHideDynamicsButton.ClickToHide {
+  background: #eee9f7;
+}
+/* the menu of a place in the row */
+#dynamicsContextMenu {
+  width: 272px;
+}
+#dynamicsContextMenu li.dynLevels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+}
+#dynamicsContextMenu li.dynLevels:hover {
+  background: none;
+}
+#dynamicsContextMenu .dynLevel {
+  flex: 1 0 26px;
+  padding: 6px 0;
+  border: 1px solid var(--id-border, #ccc);
+  border-radius: 6px;
+  background: #fff;
+  font:
+    italic bold 16px 'Times New Roman',
+    Times,
+    serif;
+  color: #1b1030;
+  cursor: pointer;
+}
+#dynamicsContextMenu .dynLevel:hover {
+  background: #eee9f7;
+}
+#dynamicsContextMenu .dynLevel.chosen,
+#dynamicsContextMenu li.chosen {
+  background: #ddd3f1;
+}
+#dynamicsContextMenu .dynSubLabel {
+  flex: 0 0 100%;
+  font:
+    italic 12px 'Times New Roman',
+    Times,
+    serif;
+  color: #555;
+}
+#dynamicsContextMenu .dynHairpin {
+  display: inline-block;
+  width: 18px;
+  font-weight: bold;
+  color: #5b3fa0;
+}

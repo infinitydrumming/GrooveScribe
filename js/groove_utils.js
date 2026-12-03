@@ -5,7 +5,7 @@
 // Original Creation date: Feb 2015.
 //
 //  Copyright 2015-2020 Lou Montulli, Mike Johnston
-//  Modified by Infinity Drumming, 2026: 32nds and triplets together (the fine grid), playing along with a song, mid tom default groove, crash 2 / splash in the play-along highlight, sheet-music highlight hook for repeated permutation bars, auto-scroll, Brazilian swing, swing-change callback for straight bars, playback cursor delayed by the audio latency, no sheet-music cursor when there is nothing to follow, silent cursor markers, screen kept awake while playing, plays through an iPhone's silent switch, grace-note spacing and volume for flams / drags / ruffs, stopping when the practice timer is up, counting over the notes and its choices, menus kept on screen, more metronome clicks, a second tap closes a menu, a typed tempo kept to 30-300, tempo changes heard from the next bar line, bar numbers starting lines kept out of the music engine's layout. See CHANGES.md.
+//  Modified by Infinity Drumming, 2026: dynamics for the whole kit, 32nds and triplets together (the fine grid), playing along with a song, mid tom default groove, crash 2 / splash in the play-along highlight, sheet-music highlight hook for repeated permutation bars, auto-scroll, Brazilian swing, swing-change callback for straight bars, playback cursor delayed by the audio latency, no sheet-music cursor when there is nothing to follow, silent cursor markers, screen kept awake while playing, plays through an iPhone's silent switch, grace-note spacing and volume for flams / drags / ruffs, stopping when the practice timer is up, counting over the notes and its choices, menus kept on screen, more metronome clicks, a second tap closes a menu, a typed tempo kept to 30-300, tempo changes heard from the next bar line, bar numbers starting lines kept out of the music engine's layout. See CHANGES.md.
 //
 //  This file is part of Project Groove Scribe.
 //
@@ -791,7 +791,8 @@ function GrooveUtils() {
     kick_stems_up,
     timeSigTop,
     timeSigBottom,
-    beatPlan
+    beatPlan,
+    dynamics
   ) {
     return _create_ABC_from_snare_HH_kick_arrays(
       root,
@@ -807,7 +808,9 @@ function GrooveUtils() {
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      beatPlan
+      beatPlan,
+      undefined, // (a fine-grid bar's own beats)
+      dynamics
     );
   };
 
@@ -1263,7 +1266,8 @@ function GrooveUtils() {
     timeSigBottom,
     swing_style,
     cursor_markers,
-    slot_spans
+    slot_spans,
+    slot_gains
   ) {
     return _MIDI_from_HH_Snare_Kick_Arrays(
       root,
@@ -1281,7 +1285,8 @@ function GrooveUtils() {
       timeSigBottom,
       swing_style,
       cursor_markers,
-      slot_spans
+      slot_spans,
+      slot_gains
     );
   };
 

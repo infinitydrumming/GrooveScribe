@@ -1,4 +1,4 @@
-// Modified by Infinity Drumming, 2026: triplets keeping the phrase, a bar's eraser, copied notes in other tabs, sections (A, B) and bar numbers, the "Practise bars" box for a groove, the permutations called the Alphabet, play each up to ×16 and the rep counter switch, fat back kick permutations, a copy of a bar right after it, tom rim clicks, practise some bars of a permutation, mid tom, hi-hat foot, crash and ride lines, copy / paste buttons, row separators, tom ghost / accent marks, ride accent mark, permutation options from the figure layout, "Play each bar" (large), the alphabet's trade bars, swing / straight switch per bar, a time signature button per bar, classic note grouping in x/8 bars, the row of beats (notes beat by beat), no add-bar button at the most bars a link holds. See CHANGES.md.
+// Modified by Infinity Drumming, 2026: dynamics for the whole kit, triplets keeping the phrase, a bar's eraser, copied notes in other tabs, sections (A, B) and bar numbers, the "Practise bars" box for a groove, the permutations called the Alphabet, play each up to ×16 and the rep counter switch, fat back kick permutations, a copy of a bar right after it, tom rim clicks, practise some bars of a permutation, mid tom, hi-hat foot, crash and ride lines, copy / paste buttons, row separators, tom ghost / accent marks, ride accent mark, permutation options from the figure layout, "Play each bar" (large), the alphabet's trade bars, swing / straight switch per bar, a time signature button per bar, classic note grouping in x/8 bars, the row of beats (notes beat by beat), no add-bar button at the most bars a link holds. See CHANGES.md.
 // View HTML builders (Step 4 extraction from groove_writer.js).
 //
 // Pure string builders for two chunks of the editor UI: the clickable staff
@@ -687,6 +687,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
 							</div>\
 						</span>\n';
 
+  newHTML += dynamicsRowHTML(baseindex, indexStartForNotes, ctx);
+
   newHTML += '<span class="measureTools">';
   if (ctx.numberOfMeasures > 1)
     newHTML +=
@@ -743,6 +745,42 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
 
   return newHTML;
 } // end function buildStaffContainerHTML
+
+/**
+ * A bar's row of dynamics (Infinity Drumming, 2026), under its notes: one place a
+ * note slot, each showing its marks (myGrooveWriter fills them in) and opening
+ * the dynamics menu when tapped. Shown with the DYNAMICS button.
+ *
+ * @param {number} baseindex  The bar, starting at 1.
+ * @param {number} indexStartForNotes  The bar's first note slot.
+ * @param {{notesPerMeasure: number}} ctx
+ * @returns {string}
+ */
+function dynamicsRowHTML(baseindex, indexStartForNotes, ctx) {
+  var html =
+    '<div class="dynamics-row-container"><div class="line-labels">' +
+    '<div class="dynamics-label" title="Dynamics: tap a place under a note">DYNAMICS</div>' +
+    '</div><div class="music-line-container"><div class="notes-container">' +
+    '<div class="dynamics-container" id="dynamics-container' +
+    baseindex +
+    '"><div class="opening_note_space"> </div>\n'; // (spaces between the places, as the other rows have)
+  for (var i = indexStartForNotes; i < ctx.notesPerMeasure + indexStartForNotes; i++) {
+    html +=
+      '<div id="dynamics' +
+      i +
+      '" class="dynamic" onClick="myGrooveWriter.dynamicsClick(event, ' +
+      i +
+      ')" oncontextmenu="event.preventDefault(); myGrooveWriter.dynamicsClick(event, ' +
+      i +
+      ')"></div>\n';
+    if (
+      endsNoteGroup(ctx, i - indexStartForNotes) &&
+      i < ctx.notesPerMeasure + indexStartForNotes - 1
+    )
+      html += '<div class="space_between_note_groups"> </div>\n';
+  }
+  return html + '<div class="end_note_space"></div></div></div></div></div>\n';
+}
 
 /**
  * The button under a bar's swing / straight switch that shows, and changes, the

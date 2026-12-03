@@ -111,6 +111,14 @@ function midiEvents(midiUrl) {
 // nothing on them
 const isCursorMarker = (event) => (event.status & 0xf0) == 0x90 && event.body[0] == 20;
 
+// the loudness (velocity) of each of a note's hits in a MIDI data URL, in order
+export function velocitiesOf(midiUrl, note) {
+  return midiEvents(midiUrl)
+    .flat()
+    .filter((event) => (event.status & 0xf0) == 0x90 && event.body[0] == note)
+    .map((event) => event.body[1]);
+}
+
 // how many cursor markers a MIDI data URL has
 export function cursorMarkers(midiUrl) {
   return midiEvents(midiUrl).flat().filter(isCursorMarker).length;
