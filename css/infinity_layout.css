@@ -2277,6 +2277,16 @@ body.selectingNotes #measureContainer .notes-row-container {
     serif;
   color: #555;
 }
+#dynamicsContextMenu .dynOneNote {
+  align-items: center;
+}
+#dynamicsContextMenu .dynOneNote .dynLevel {
+  flex: 0 0 56px;
+}
+#dynamicsContextMenu .dynOneNoteHint {
+  font-size: 12px;
+  color: #555;
+}
 #dynamicsContextMenu .dynHairpin {
   display: inline-block;
   width: 18px;

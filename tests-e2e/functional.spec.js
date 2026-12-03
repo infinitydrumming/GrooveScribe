@@ -1397,6 +1397,13 @@ test.describe('dynamics', () => {
     expect(heard.slice(8)).toEqual(Array(8).fill(72)); // f: 85 x 0.85
     expect(velocitiesOf(await getMidi(page), 42)).toEqual(heard);
 
+    // an sfz on bar 2's beat 3: that hit well over the f around it
+    await choose(page, 24, '.dynOneNote .dynLevel:text-is("sfz")');
+    expect(await page.evaluate(() => decodeURIComponent(location.search))).toContain(',2:48:sfz');
+    expect(velocitiesOf(await playing(page), 42).slice(8)).toEqual([
+      72, 72, 72, 72, 116, 72, 72, 72,
+    ]);
+
     // the link opens with them, the row shown
     await loadGroove(page, page.url());
     expect(await page.isVisible('#dynamics0')).toBe(true);

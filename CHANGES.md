@@ -13,15 +13,18 @@ The original copyright notices and credits are unchanged.
 
 ## 2026-12-03 — Dynamics for the whole kit
 
-- Dynamics, ppp to fff, with crescendo and diminuendo hairpins and subito ("sub. p"),
-  for the whole kit (`js/dynamics.js`). The DYNAMICS button shows a row under each
+- Dynamics, ppp to fff, with crescendo and diminuendo hairpins, subito ("sub. p"),
+  fp (that note forte, piano after) and sfz (that note strongly accented), for the
+  whole kit (`js/dynamics.js`). The DYNAMICS button shows a row under each
   bar's notes; tapping a place gives a menu of levels, sub. levels, cresc. / dim.
   from here, the end of one, or clear (`js/viewHtml.js`, `js/groove_writer.js`,
   `index.html`, `css/infinity_layout.css`).
 - The music writes them under the stave with abc2svg's own dynamics and hairpins, on
   the hidden notes of the stickings voice (`js/abcNotation.js`); a hairpin runs to
   the next mark written (ending on the last note before a bar line when that mark
-  is on the bar's first note), and "sub." is a decoration of its own.
+  is on the bar's first note), and "sub.", fp and sfz are decorations of their own.
+  A level a hairpin starts at is set just left of its note and one it ends at just
+  right, so the hairpin never runs over its text.
 - Playback scales every drum's loudness by the level in effect, a hairpin's notes
   getting louder or softer evenly to the ear (`js/midiFile.js`): mf before the first
   mark, a little under a groove without dynamics, so f to fff have room.

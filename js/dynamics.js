@@ -1,10 +1,10 @@
 // Infinity Drumming, 2026: dynamics for the whole kit, ppp to fff, crescendo and
-// diminuendo hairpins, and subito ("sub. p").
+// diminuendo hairpins, subito ("sub. p"), and fp and sfz on one note.
 //
 // A groove's dynamics are marks on its bars, each at a time from its bar's start
 // (in TICKS: 24 to a quarter note, so a mark keeps its place whatever the note
 // setting), in the link as Dyn=1:0:p,1:0:cresc,3:0:f (bar from 1, ticks, mark).
-// A slot holds at most one level (or subito level) and one hairpin mark: a
+// A slot holds at most one level (a subito level, fp or sfz) and one hairpin mark: a
 // crescendo or diminuendo starts there, or a hairpin ends there ("end"). A hairpin
 // runs to the next mark after it.
 //
@@ -36,7 +36,13 @@ var LEVEL_WIDTHS = {
   f: [1, 7],
   ff: [2, 10],
   fff: [4, 13],
+  fp: [3, 12],
+  sfz: [4, 10],
 };
+
+// marks of one note in the level's place: fp (that note forte, piano after it) and
+// sfz (that note strongly accented, the level as it was after it)
+var ONE_NOTE = ['fp', 'sfz'];
 
 var HAIRPINS = ['cresc', 'dim', 'end'];
 var SUBITO = 'sub';
@@ -48,9 +54,9 @@ function isMark(mark) {
   return isLevelMark(mark) || HAIRPINS.indexOf(mark) >= 0;
 }
 
-/** a level or subito level */
+/** a mark in a place's level: a level, a subito level, fp or sfz */
 export function isLevelMark(mark) {
-  return LEVELS.indexOf(levelOf(mark)) >= 0;
+  return LEVELS.indexOf(levelOf(mark)) >= 0 || ONE_NOTE.indexOf(mark) >= 0;
 }
 
 /** "subp" → "p", "p" → "p" */
@@ -60,7 +66,7 @@ export function levelOf(mark) {
 }
 
 export function isSubito(mark) {
-  return String(mark).indexOf(SUBITO) === 0 && isLevelMark(mark);
+  return String(mark).indexOf(SUBITO) === 0 && LEVELS.indexOf(levelOf(mark)) >= 0;
 }
 
 /** how long a bar is, in ticks */
@@ -191,7 +197,8 @@ export function writtenDecorations(written, marks, barTicks) {
   };
   var open = ''; // the hairpin running, if any
   var from = { k: 0, at: 0 }; // where it started
-  events.forEach(function (e) {
+  var endedAt = null; // the event a hairpin ended at, on its own note
+  events.forEach(function (e, n) {
     if (open) {
       // one ending at a bar's first note ends on the bar before's last (as engraved:
       // not a stub at the start of a new line)
@@ -199,12 +206,17 @@ export function writtenDecorations(written, marks, barTicks) {
       var last = before >= 0 ? barTicks(written[before]) - 1 : 0;
       if (e.at === 0 && before >= 0 && (from.k < before || last - from.at > TICKS_PER_QUARTER / 2))
         add(before, last, '!' + open + ')!');
-      else add(e.k, e.at, '!' + open + ')!');
+      else {
+        add(e.k, e.at, '!' + open + ')!');
+        endedAt = e;
+      }
       open = '';
     }
-    if (isLevelMark(e.mark))
-      add(e.k, e.at, '!' + levelDecoName(e.mark, marks, written[e.k], e.at) + '!');
-    else if (HAIRPIN_DECO[e.mark]) {
+    if (isLevelMark(e.mark)) {
+      var next = events[n + 1];
+      var starts = next && next.k == e.k && next.at == e.at && HAIRPIN_DECO[next.mark];
+      add(e.k, e.at, '!' + e.mark + levelSide(endedAt === e, !!starts) + '!');
+    } else if (HAIRPIN_DECO[e.mark]) {
       add(e.k, e.at, '!' + HAIRPIN_DECO[e.mark] + '(!');
       open = HAIRPIN_DECO[e.mark];
       from = e;
@@ -249,42 +261,53 @@ export function decorationSlots(decos, slots, barTicks) {
 export function dynamicsHeader(marks) {
   if (!marks || !marks.length) return '';
   var header = '%%volume below\n%%dynamic below\n';
-  var own = {}; // the decorations of our own: subito, and levels set left of their note
+  // the decorations of our own: subito, fp and sfz (as abc2svg's: its s and z in
+  // italic, its f bold, but the size of the other marks), and with hairpins every
+  // level set left or right of its note too (see levelSide)
+  var own = {};
+  var hairpins = marks.some(function (m) {
+    return HAIRPIN_DECO[m.mark];
+  });
   marks.forEach(function (m) {
     if (!isLevelMark(m.mark)) return;
-    var name = levelDecoName(m.mark, marks, m.bar, m.at);
-    if (name != m.mark) own[name] = { mark: m.mark, left: true };
-    else if (isSubito(m.mark)) own[name] = { mark: m.mark, left: false };
+    if (!LEVEL_DECOS[m.mark]) own[m.mark] = { mark: m.mark, side: '' };
+    if (hairpins) {
+      own[m.mark + 'L'] = { mark: m.mark, side: 'L' };
+      own[m.mark + 'R'] = { mark: m.mark, side: 'R' };
+    }
   });
   var names = Object.keys(own).sort();
   if (
     names.some(function (name) {
-      return isSubito(own[name].mark);
+      return isSubito(own[name].mark) || own[name].mark == 'sfz';
     })
   )
     header += '%%setfont-3 Times-Italic 16\n';
   names.forEach(function (name) {
     var level = levelOf(own[name].mark);
     var w = LEVEL_WIDTHS[level].slice();
-    var text = level;
+    var text = level == 'sfz' ? '$3s$0f$3z$0' : level;
     if (isSubito(own[name].mark)) {
       w[0] += 30; // ("sub. " about 30 more to its left)
       text = '$3sub.$0 ' + level;
     }
-    if (own[name].left) w = [w[0] + w[1] + 2, 0]; // (ending just before its note)
+    if (own[name].side == 'L') w = [w[0] + w[1] + 2, 0]; // (ending just before its note)
+    if (own[name].side == 'R') w = [0, w[0] + w[1] + 2]; // (starting at its note)
     header += '%%deco ' + name + ' 6 pf 18 ' + w[0] + ' ' + w[1] + ' ' + text + '\n';
   });
   return header;
 }
 
-// A level's decoration: its own, or, with a hairpin starting at the same note, one
-// set just left of the note (the hairpin starts at the note: abc2svg would draw
-// it over the level's text)
-function levelDecoName(mark, marks, bar, at) {
-  var hairpin = marks.some(function (m) {
-    return m.bar == bar && m.at == at && (m.mark == 'cresc' || m.mark == 'dim');
-  });
-  return hairpin ? mark + 'L' : mark;
+// abc2svg's own level decorations
+var LEVEL_DECOS = { ppp: 1, pp: 1, p: 1, mp: 1, mf: 1, f: 1, ff: 1, fff: 1 };
+
+// Where a level sits by its note: abc2svg starts a hairpin at its note and ends one
+// just before it, over a level's text there. So a level a hairpin starts at is set
+// just left of the note ("L"), one a hairpin ends at just right ("R"); with both,
+// or neither, as abc2svg sets it ('').
+function levelSide(ends, starts) {
+  if (starts == ends) return '';
+  return starts ? 'L' : 'R';
 }
 
 /**
@@ -393,6 +416,24 @@ export function keepDecorations(before, after) {
 
 // --- Playback -------------------------------------------------------------------
 
+// a one-note mark's loudness: fp's note forte, sfz's well over the level it is in
+function oneNoteGain(mark, gain) {
+  if (mark == 'fp') return gainOfLevel('f');
+  return Math.min(GAINS[GAINS.length - 1], Math.max(gainOfLevel('f'), gain * 1.6));
+}
+
+// the level after a mark in a place's level (fp: piano; sfz: as it was)
+function gainAfter(mark, gain) {
+  if (mark == 'fp') return gainOfLevel('p');
+  return mark == 'sfz' ? gain : gainOfLevel(levelOf(mark));
+}
+
+// what a hairpin heads for: the next mark's level (fp's forte note), else one level on
+function hairpinTarget(next, gain, step) {
+  if (!next || !isLevelMark(next.mark) || next.mark == 'sfz') return stepGain(gain, step);
+  return next.mark == 'fp' ? gainOfLevel('f') : gainOfLevel(levelOf(next.mark));
+}
+
 function gainOfLevel(level) {
   var i = LEVELS.indexOf(level);
   return GAINS[i < 0 ? LEVELS.indexOf(DEFAULT_LEVEL) : i];
@@ -433,22 +474,26 @@ export function dynamicGains(marks, numberOfBars, barTicks) {
   if (!events.length) return null;
   // the loudness from each place on: steady, or a hairpin's ramp to the next place
   var pieces = [{ t: 0, gain: gainOfLevel(DEFAULT_LEVEL), to: 0, toGain: 0 }];
+  var notes = []; // fp's and sfz's notes: {t, gain}
   var gain = gainOfLevel(DEFAULT_LEVEL);
   events.forEach(function (e, n) {
-    if (isLevelMark(e.mark)) gain = gainOfLevel(levelOf(e.mark));
+    if (ONE_NOTE.indexOf(e.mark) >= 0) notes.push({ t: e.t, gain: oneNoteGain(e.mark, gain) });
+    if (isLevelMark(e.mark)) gain = gainAfter(e.mark, gain);
     if (e.mark == 'cresc' || e.mark == 'dim') {
       var next = events.slice(n + 1).find(function (x) {
         return x.t > e.t;
       });
-      // (to the next level, else one level on)
-      var target = stepGain(gain, e.mark == 'cresc' ? 1 : -1);
-      if (next && isLevelMark(next.mark)) target = gainOfLevel(levelOf(next.mark));
+      var target = hairpinTarget(next, gain, e.mark == 'cresc' ? 1 : -1);
       pieces.push({ t: e.t, gain: gain, to: next ? next.t : end, toGain: target });
       gain = target;
     } else pieces.push({ t: e.t, gain: gain, to: 0, toGain: 0 });
   });
   return function (bar, at) {
     var t = starts[bar] + at;
+    var note = notes.find(function (n) {
+      return Math.abs(n.t - t) < 0.5;
+    });
+    if (note) return note.gain;
     var piece = pieces[0];
     pieces.forEach(function (p) {
       if (p.t <= t + 1e-9) piece = p;

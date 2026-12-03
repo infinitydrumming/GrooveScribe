@@ -97,9 +97,10 @@ describe('the music', () => {
       ],
     ]);
     marks[2] = { bar: 1, at: 24, mark: 'f' };
+    // (a level a hairpin ends at is set just right of its note)
     expect(writtenDecorations([0, 1], marks, ticks)[1][0]).toEqual({
       at: 24,
-      deco: '!crescendo)!!f!',
+      deco: '!crescendo)!!fR!',
     });
   });
 
@@ -164,22 +165,57 @@ describe('the music', () => {
     expect(dynamicsHeader([{ bar: 0, at: 0, mark: 'p' }])).toBe(
       '%%volume below\n%%dynamic below\n'
     );
-    // a level with a hairpin starting at its note: set just left of it
+    // with hairpins, each level set left and right of its note too
     expect(
       dynamicsHeader([
         { bar: 0, at: 0, mark: 'p' },
         { bar: 0, at: 0, mark: 'dim' },
         { bar: 1, at: 0, mark: 'subf' },
-        { bar: 1, at: 0, mark: 'cresc' },
       ])
     ).toBe(
       '%%volume below\n%%dynamic below\n%%setfont-3 Times-Italic 16\n' +
-        '%%deco pL 6 pf 18 12 0 p\n%%deco subfL 6 pf 18 40 0 $3sub.$0 f\n'
+        '%%deco pL 6 pf 18 12 0 p\n%%deco pR 6 pf 18 0 12 p\n' +
+        '%%deco subf 6 pf 18 31 7 $3sub.$0 f\n%%deco subfL 6 pf 18 40 0 $3sub.$0 f\n' +
+        '%%deco subfR 6 pf 18 0 40 $3sub.$0 f\n'
     );
     expect(dynamicsHeader([{ bar: 0, at: 0, mark: 'subp' }])).toBe(
       '%%volume below\n%%dynamic below\n%%setfont-3 Times-Italic 16\n' +
         '%%deco subp 6 pf 18 32 8 $3sub.$0 p\n'
     );
+  });
+
+  it('writes fp and sfz in the style of the other marks', () => {
+    const marks = [
+      { bar: 0, at: 0, mark: 'fp' },
+      { bar: 0, at: 48, mark: 'sfz' },
+    ];
+    expect(writtenDecorations([0], marks, ticks)).toEqual([
+      [
+        { at: 0, deco: '!fp!' },
+        { at: 48, deco: '!sfz!' },
+      ],
+    ]);
+    expect(dynamicsHeader(marks)).toBe(
+      '%%volume below\n%%dynamic below\n%%setfont-3 Times-Italic 16\n' +
+        '%%deco fp 6 pf 18 3 12 fp\n%%deco sfz 6 pf 18 4 10 $3s$0f$3z$0\n'
+    );
+  });
+
+  it('sets a level a hairpin starts at left of its note, one it ends at right', () => {
+    const marks = [
+      { bar: 0, at: 0, mark: 'fp' },
+      { bar: 0, at: 0, mark: 'cresc' },
+      { bar: 0, at: 48, mark: 'sfz' },
+      { bar: 0, at: 48, mark: 'dim' },
+      { bar: 0, at: 72, mark: 'mp' },
+    ];
+    expect(writtenDecorations([0], marks, ticks)).toEqual([
+      [
+        { at: 0, deco: '!fpL!!crescendo(!' },
+        { at: 48, deco: '!crescendo)!!sfz!!diminuendo(!' }, // (both: as abc2svg sets it)
+        { at: 72, deco: '!diminuendo)!!mpR!' },
+      ],
+    ]);
   });
 
   it('keeps the decorations when a voice is written again, by time', () => {
@@ -243,6 +279,50 @@ describe('playback', () => {
     );
     expect(gains(0, 48)).toBeCloseTo(0.5); // mp
     expect(gains(0, 90)).toBeCloseTo(0.5);
+  });
+
+  it('plays fp forte on its note and piano after it, sfz well over the level on its note only', () => {
+    const gains = dynamicGains(
+      [
+        { bar: 0, at: 0, mark: 'fp' },
+        { bar: 0, at: 48, mark: 'sfz' },
+        { bar: 1, at: 0, mark: 'ff' },
+        { bar: 1, at: 24, mark: 'sfz' },
+      ],
+      2,
+      ticks
+    );
+    expect(gains(0, 0)).toBeCloseTo(0.85); // f
+    expect(gains(0, 6)).toBeCloseTo(0.37); // p after it
+    expect(gains(0, 48)).toBeCloseTo(0.85); // an sfz in p: at least f
+    expect(gains(0, 54)).toBeCloseTo(0.37); // then p again
+    expect(gains(1, 24)).toBeCloseTo(1.45); // an sfz in ff: as loud as fff
+    expect(gains(1, 30)).toBeCloseTo(1.1);
+  });
+
+  it('takes a hairpin to an fp to its forte, and through to an sfz one level on', () => {
+    const toFp = dynamicGains(
+      [
+        { bar: 0, at: 0, mark: 'p' },
+        { bar: 0, at: 0, mark: 'cresc' },
+        { bar: 1, at: 0, mark: 'fp' },
+      ],
+      2,
+      ticks
+    );
+    expect(toFp(0, 90)).toBeLessThan(0.85);
+    expect(toFp(0, 90)).toBeGreaterThan(0.75);
+    const toSfz = dynamicGains(
+      [
+        { bar: 0, at: 0, mark: 'p' },
+        { bar: 0, at: 0, mark: 'cresc' },
+        { bar: 0, at: 48, mark: 'sfz' },
+      ],
+      1,
+      ticks
+    );
+    expect(toSfz(0, 54)).toBeCloseTo(0.5); // mp after it
+    expect(toSfz(0, 48)).toBeCloseTo(0.85);
   });
 
   it("gives a bar's slots their level, and notes a loudness of 1 to 127", () => {

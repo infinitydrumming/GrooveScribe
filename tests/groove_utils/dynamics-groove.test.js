@@ -39,7 +39,7 @@ describe("a groove's dynamics from its link", () => {
       800
     );
     expect(abc).toMatch(
-      /%%volume below\n%%dynamic below\n[^]*%%deco subp 6 pf[^\n]*sub\.\$0 p\nK:/
+      /%%volume below\n%%dynamic below\n[^]*%%deco subp 6 pf 18 32 8 \$3sub\.\$0 p\n[^]*K:/
     );
     expect(abc).toContain('!pL!!crescendo(!'); // (p set left of its note)
     expect(abc).toContain('%%deco pL 6 pf 18 12 0 p\n');
