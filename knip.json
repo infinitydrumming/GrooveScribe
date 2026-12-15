@@ -3,6 +3,8 @@
   "entry": [
     "index.html",
     "js/main.js",
+    "lite.html",
+    "js/lite.js",
     "tests/**/*.test.js",
     "tests-e2e/**/*.spec.js",
     "*.config.js",

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- Infinity Scribe Lite (Infinity Drumming, 2026): the simplest way into Infinity Scribe.
+     Part of Infinity Scribe (GPL v2, see LICENSE.txt and CHANGES.md). -->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>Scribe Lite</title>
+	<link rel="icon" type="image/png" sizes="32x32" href="images/iscribe-icon-32.png">
+	<link rel="apple-touch-icon" href="images/iscribe-apple-touch-icon.png">
+	<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css">
+	<link rel="stylesheet" type="text/css" href="css/lite.css">
+	<link href="https://fonts.googleapis.com/css?family=Lato:400,700,900" rel="stylesheet" type="text/css">
+
+	<!-- the sounds (MIDI.js) and the music (abc2svg), as the editor has them -->
+	<script src="./MIDI.js/js/MIDI/AudioDetect.js" type="text/javascript"></script>
+	<script src="./MIDI.js/js/MIDI/LoadPlugin.js" type="text/javascript"></script>
+	<script src="./MIDI.js/js/MIDI/Plugin.js" type="text/javascript"></script>
+	<script src="./MIDI.js/js/MIDI/Player.js" type="text/javascript"></script>
+	<script src="./MIDI.js/inc/DOMLoader.XMLHttp.js" type="text/javascript"></script>
+	<script src="./MIDI.js/inc/jasmid/stream.js"></script>
+	<script src="./MIDI.js/inc/jasmid/midifile.js"></script>
+	<script src="./MIDI.js/inc/jasmid/replayer.js"></script>
+	<script src="./MIDI.js/inc/Base64.js"></script>
+	<script src="./MIDI.js/inc/base64binary.js"></script>
+	<script type="text/javascript" src="./js/abc2svg-1.js"></script>
+	<script src="./js/jsmidgen.js" type="text/javascript"></script>
+</head>
+<body>
+	<header class="lite-top">
+		<div class="lite-brand">Infinity Scribe <b>Lite</b></div>
+		<input id="liteTitle" class="lite-title" placeholder="Name your groove" aria-label="Groove name" autocomplete="off">
+	</header>
+
+	<main class="lite-main">
+		<div id="liteMusic" class="lite-music" aria-label="The music"></div>
+		<p id="litePlayOnly" class="lite-note" hidden>This groove uses things Lite can't change. It plays as written; to change it, <a id="liteFullLink" href="./">open it in Infinity Scribe</a>.</p>
+
+		<section class="lite-controls" aria-label="Playing">
+			<button id="litePlay" class="lite-big lite-play" type="button">▶ Play</button>
+			<div class="lite-speed">
+				<button class="lite-btn" type="button" data-act="slower">Slower</button>
+				<div class="lite-tempo"><b id="liteTempo">80</b><span>beats a minute</span></div>
+				<button class="lite-btn" type="button" data-act="faster">Faster</button>
+			</div>
+			<div class="lite-switches">
+				<button class="lite-btn lite-switch" type="button" data-act="click" id="liteClick">Click: On</button>
+				<button class="lite-btn lite-switch" type="button" data-act="countin" id="liteCountIn">Count me in: On</button>
+			</div>
+			<div class="lite-practise" id="litePractise"></div>
+		</section>
+
+		<section id="liteWrite" class="lite-write" aria-label="Writing">
+			<h2>Write your groove</h2>
+			<p class="lite-note">Tap a box to put a note in. Tap it again to take it out.</p>
+			<div class="lite-row">
+				<span class="lite-label">Notes</span>
+				<button class="lite-btn" type="button" data-act="div" data-v="8">8ths</button>
+				<button class="lite-btn" type="button" data-act="div" data-v="16">16ths</button>
+				<button class="lite-btn" type="button" data-act="div" data-v="12">Triplets</button>
+			</div>
+			<div class="lite-row">
+				<span class="lite-label">A tap makes</span>
+				<button class="lite-btn" type="button" data-act="touch" data-v="normal">Normal</button>
+				<button class="lite-btn" type="button" data-act="touch" data-v="loud">Loud</button>
+				<button class="lite-btn" type="button" data-act="touch" data-v="soft">Soft</button>
+			</div>
+			<div id="liteGrid" class="lite-grid"></div>
+			<div class="lite-row">
+				<button class="lite-btn" type="button" data-act="more" id="liteMore">More drums</button>
+				<button class="lite-btn" type="button" data-act="addbar">Add a bar</button>
+				<button class="lite-btn" type="button" data-act="removebar">Remove last bar</button>
+				<button class="lite-btn" type="button" data-act="oops">Oops</button>
+			</div>
+		</section>
+
+		<section class="lite-row lite-send">
+			<button class="lite-big" type="button" data-act="send">Send to my teacher</button>
+			<a class="lite-btn" id="liteFull" href="./">Open in Infinity Scribe</a>
+		</section>
+
+		<!-- Scribe's own player, out of sight: its parts keep the tempo and play the groove -->
+		<div id="liteEngine" hidden></div>
+	</main>
+	<div id="liteToast" class="lite-toast" hidden></div>
+	<script type="module" src="js/lite.js"></script>
+</body>
+</html>

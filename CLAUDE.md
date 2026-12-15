@@ -125,6 +125,12 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `lineStartNumbers.js` — the bar numbers starting lines, kept out of abc2svg's layout (through its
   `get_abcmodel` hook) and written in afterwards where abc2svg would have put them (see the engraving gotcha).
 
+- `lite.js` — Infinity Scribe Lite (`lite.html`, `css/lite.css`): a plain-words page on
+  GrooveUtils alone (no GrooveWriter): play / slower / faster / click / count-in / loop a bar, and a
+  tap grid (8ths, 16ths, triplets; straight ↔ triplets swings the &) that edits grooveData and reads
+  it back through the link (`queryOf` → `getGrooveDataFromUrlString`), so its links are the editor's.
+  Grooves it can't edit (Mixed, per-bar meters) play only.
+
 Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` etc.),
 `grooves.js` (built-in groove library).
 

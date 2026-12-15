@@ -11,6 +11,20 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-15 — Infinity Scribe Lite
+
+- A one-page, plain-words version of the editor for people who'd rather not use a
+  computer (`lite.html`, `js/lite.js`, `css/lite.css`): the music, a big Play button,
+  Slower / Faster, the click and a count-in on or off, looping one bar, and big boxes
+  to tap notes in (hi-hat, snare, bass drum; crash, ride and two toms under "More
+  drums"), normal, loud or soft, in 8ths, 16ths or triplets, with bars added or
+  removed and "Oops" to take a change back. Going between straight notes and
+  triplets swings the "&" onto the triplet's last note. It reads and writes the
+  editor's own links: a groove Lite can't change (Mixed notes, a bar in its own
+  time signature) plays as written, with a link to open it in the full editor.
+  "Send to my teacher" shares the groove's link. It uses the editor's engine
+  (`js/groove_utils.js`) unchanged; nothing in the editor changed.
+
 ## 2026-12-03 — Dynamics for the whole kit
 
 - Dynamics, ppp to fff, with crescendo and diminuendo hairpins, subito ("sub. p"),
