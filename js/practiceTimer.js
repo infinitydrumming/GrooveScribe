@@ -55,6 +55,44 @@ export function barsBeforePracticeEnds(limit, played, barMs) {
 }
 
 /**
+ * How long a practice with this limit plays, in milliseconds: one time round's
+ * bars played round again and again, to the end of the bar the time runs out in
+ * (minutes) or that many bars (as `barsBeforePracticeEnds` ends it).  The
+ * closing crash isn't included.
+ *
+ * @param {PracticeLimit} limit
+ * @param {number[]} barMs  each bar of one time round, in milliseconds
+ */
+export function practiceLengthMs(limit, barMs) {
+  var once = barMs.reduce(function (sum, ms) {
+    return sum + ms;
+  }, 0);
+  if (!barMs.length || once <= 0) return 0;
+  if (limit.unit == 'bars') {
+    var bars = Math.floor(limit.amount / barMs.length) * once;
+    for (var b = 0; b < limit.amount % barMs.length; b++) bars += barMs[b];
+    return bars;
+  }
+  var target = limit.amount * 60000;
+  var ms = Math.floor(target / once) * once;
+  var next = 0; // the bar of the last time round played
+  while (ms < target) {
+    ms += barMs[next % barMs.length]; // (never past the round's last bar but for rounding)
+    next++;
+  }
+  return ms;
+}
+
+/** A length of time as the player shows it: "0:45", "12:05", "1:02:05". */
+export function lengthText(ms) {
+  var seconds = Math.max(Math.round(ms / 1000), 0);
+  var hours = Math.floor(seconds / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var secs = String(seconds % 60).padStart(2, '0');
+  return hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + secs : minutes + ':' + secs;
+}
+
+/**
  * What the player shows while practising: "4:12 left" or "12 bars left".
  *
  * @param {PracticeLimit} limit

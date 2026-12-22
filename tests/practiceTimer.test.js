@@ -4,6 +4,8 @@ import {
   practiceLimitToText,
   barsBeforePracticeEnds,
   practiceLeftText,
+  practiceLengthMs,
+  lengthText,
   speedUpStepsDue,
 } from '../js/practiceTimer.js';
 import { newGrooveUtils } from './helpers/legacyLoader.js';
@@ -68,5 +70,45 @@ describe('speed-up counted in bars', () => {
     expect(speedUpStepsDue(20, 1, 16)).toBe(0);
     expect(speedUpStepsDue(48, 1, 16)).toBe(2); // two steps due at once
     expect(speedUpStepsDue(48, 0, 0)).toBe(0);
+  });
+});
+
+describe('how long it takes to play', () => {
+  it('writes a length as the player shows times', () => {
+    expect(lengthText(0)).toBe('0:00');
+    expect(lengthText(6000)).toBe('0:06');
+    expect(lengthText(41143)).toBe('0:41');
+    expect(lengthText(85333)).toBe('1:25');
+    expect(lengthText(59600)).toBe('1:00'); // (to the nearest second)
+    expect(lengthText(3725000)).toBe('1:02:05');
+  });
+
+  it('plays a timer in minutes to the end of the bar the time runs out in', () => {
+    // 3 s bars (4/4 at 80): a minute is 20 bars exactly
+    expect(practiceLengthMs({ unit: 'minutes', amount: 1 }, [3000, 3000])).toBe(60000);
+    // 7 s rounds of a 3 s and a 4 s bar: 8 rounds (56 s), then the 3 s bar (59 s) and the 4 s one
+    expect(practiceLengthMs({ unit: 'minutes', amount: 1 }, [3000, 4000])).toBe(63000);
+  });
+
+  it('plays a timer in bars that many bars, round and round', () => {
+    expect(practiceLengthMs({ unit: 'bars', amount: 120 }, [3000])).toBe(360000);
+    expect(practiceLengthMs({ unit: 'bars', amount: 5 }, [3000, 4000])).toBe(17000);
+  });
+
+  it('ends where the timer itself ends a practice', () => {
+    var limit = { unit: 'minutes', amount: 2 };
+    var barMs = [2250, 3000, 3000];
+    var played = { bars: 0, ms: 0 };
+    var count;
+    while ((count = barsBeforePracticeEnds(limit, played, barMs)) < 0) {
+      played.bars += barMs.length;
+      played.ms += barMs.reduce((a, b) => a + b, 0);
+    }
+    for (var k = 0; k < count; k++) played.ms += barMs[k];
+    expect(practiceLengthMs(limit, barMs)).toBe(played.ms);
+  });
+
+  it('has no length without bars', () => {
+    expect(practiceLengthMs({ unit: 'minutes', amount: 5 }, [])).toBe(0);
   });
 });

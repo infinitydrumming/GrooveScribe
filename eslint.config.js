@@ -115,6 +115,7 @@ export default [
       'js/lineStartNumbers.js',
       'js/restCursor.js',
       'js/dynamics.js',
+      'js/lite.js',
       'js/soundLoading.js',
       'js/screenWakeLock.js',
       'js/audioSession.js',

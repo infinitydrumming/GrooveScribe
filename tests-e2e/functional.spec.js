@@ -9,6 +9,8 @@ import {
   cursorMarkers,
   getMidi,
   velocitiesOf,
+  midiQuarterNotes,
+  firstRoundMidi,
 } from './helpers.js';
 
 // Functional end-to-end flows: drive the real UI and assert observable results.
@@ -1429,5 +1431,37 @@ test.describe('dynamics', () => {
     expect(await page.textContent('#dynamics9')).toBe('mf');
     await choose(page, 9, 'li:has-text("Clear this place")');
     expect(await page.evaluate(() => location.search)).not.toContain('Dyn=');
+  });
+});
+
+// Infinity Drumming, 2026: the play bar's length, worked out before Play from what's written
+test.describe('how long it takes to play', () => {
+  const groove =
+    '?TimeSig=4/4&Div=16&Tempo=80&Measures=2&Sections=A1-2x4' +
+    '&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|&S=|----o-------o---|----o-------o---|' +
+    '&K=|o-------o-------|o-------o-o-----|';
+
+  test('is shown before Play, as long as the round Play loads, and follows the tempo', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(groove));
+    // A ×4 of two 3 s bars
+    expect(await page.textContent('#grooveLength')).toBe('Length 0:24');
+    // the round Play loads: 32 quarter notes at 80, 24 s (and a blank tick before them)
+    expect(midiQuarterNotes(await firstRoundMidi(page))).toBeCloseTo(32, 1);
+
+    // a tempo typed in shows at once
+    await page.fill('.tempoTextField', '120');
+    await page.press('.tempoTextField', 'Enter');
+    expect(await page.textContent('#grooveLength')).toBe('Length 0:16');
+
+    // a count-in (3 s) and a practice timer: a minute to its bar's end, the closing crash (2.25 s)
+    await loadGroove(page, grooveUrl(groove + '&CountIn=1&Practice=1m'));
+    expect(await page.textContent('#grooveLength')).toBe('Length 1:05');
+    await page.click('#grooveLength');
+    const details = await page.textContent('#grooveLengthDetails');
+    expect(details).toContain('One time through: 0:24 (8 bars at 80 bpm)');
+    expect(details).toContain('Count-in: 0:03');
+    expect(details).toContain('Practice timer: 1 min');
   });
 });
