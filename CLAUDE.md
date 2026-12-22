@@ -408,7 +408,7 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   (`grooveClickSequenceLength`, `sequenceBar`, each bar's `roundBarMs`: the practice timer's own sums), plus a count-in
   bar (the groove's meter); with the practice timer on, `practiceLengthMs` (as `barsBeforePracticeEnds` ends it) and the
   closing crash. Shown again with every `updateCurrentURL` and tempo change (no music is built); a tap shows what's in
-  it (`#grooveLengthDetails`). The functional E2E checks it against the round Play loads (`MIDI.Player.endTime`).
+  it (`#grooveLengthDetails`). The functional E2E checks it against the round Play loads (`firstRoundMidi`, `midiQuarterNotes`).
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own
   storage. Anything that lays the grid out again (add / remove / paste / "Add a copy") goes through
