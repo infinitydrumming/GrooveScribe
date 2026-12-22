@@ -11,6 +11,14 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-23 — A groove from the editor into Scribe Lite
+
+- A **Scribe Lite** button (**Lite** on a phone) beside Student view opens the groove being
+  written in Scribe Lite, with the same link, as Lite's "Open in Infinity Scribe" brings one
+  back. With the alphabet on it asks first, as Lite plays the groove alone (`index.html`,
+  `js/groove_writer.js`, `css/infinity_layout.css`, `gscribe_help.html`; `lite.html` added to
+  the app build, `scripts/build-www.mjs`).
+
 ## 2026-12-22 — How long it takes to play
 
 - **Length** in the play bar, beside the time played: how long what's written takes to play,

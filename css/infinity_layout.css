@@ -685,7 +685,8 @@ body,
   #countSelectWrap {
     order: 5;
   }
-  #viewEditSwitch {
+  #viewEditSwitch,
+  #openInLite {
     order: 6;
   }
   #advancedEditAnchor {

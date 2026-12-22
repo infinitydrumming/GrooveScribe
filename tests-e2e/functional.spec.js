@@ -1465,3 +1465,34 @@ test.describe('how long it takes to play', () => {
     expect(details).toContain('Practice timer: 1 min');
   });
 });
+
+// Infinity Drumming, 2026: the toolbar's Lite button and Lite's way back carry the same groove
+test.describe('Scribe Lite and back', () => {
+  test('the Lite button opens the groove in Lite, and Lite brings it back', async ({ page }) => {
+    await loadGroove(
+      page,
+      grooveUrl(
+        '?TimeSig=4/4&Div=16&Tempo=92&Measures=2&Title=Lite%20trip' +
+          '&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|&S=|----o-------o---|----o-------o-o-|' +
+          '&K=|o-------o-------|o-------o-o-----|'
+      )
+    );
+    await Promise.all([page.waitForURL(/lite\.html/), page.click('#openInLite')]);
+    await page.waitForSelector('#liteMusic svg');
+    expect(await page.inputValue('#liteTitle')).toBe('Lite trip');
+    expect(await page.textContent('#liteTempo')).toBe('92');
+    expect(await page.locator('.lite-bar').count()).toBe(2);
+
+    // a bass drum note added in Lite comes back to the editor
+    await page.click('[data-row=bd][data-i="2"]');
+    // (Lite links to the site's root, which is the editor)
+    await Promise.all([
+      page.waitForURL((url) => url.pathname == '/' || url.pathname.endsWith('/index.html')),
+      page.click('#liteFull'),
+    ]);
+    await page.waitForFunction(() => window.myGrooveWriter);
+    const back = await page.evaluate(() => decodeURIComponent(location.search));
+    expect(back).toContain('Title=Lite trip');
+    expect(back).toContain('K=|o-o-----o-------|o-------o-o-----|');
+  });
+});

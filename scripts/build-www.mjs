@@ -21,6 +21,7 @@ const ITEMS = [
   'GrooveEmbed.html',
   'gscribe_help.html',
   'gscribe_about.html',
+  'lite.html', // (Scribe Lite: the toolbar's Lite button opens it)
   'js',
   'css',
   'MIDI.js',

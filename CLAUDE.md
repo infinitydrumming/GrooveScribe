@@ -18,7 +18,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **1341 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
-| `npm run test:e2e`     | Playwright golden-master — **151 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm run test:e2e`     | Playwright golden-master — **152 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~75 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~172 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -129,7 +129,10 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   GrooveUtils alone (no GrooveWriter): play / slower / faster / click / count-in / loop a bar, and a
   tap grid (8ths, 16ths, triplets; straight ↔ triplets swings the &) that edits grooveData and reads
   it back through the link (`queryOf` → `getGrooveDataFromUrlString`), so its links are the editor's.
-  Grooves it can't edit (Mixed, per-bar meters) play only.
+  Grooves it can't edit (Mixed, per-bar meters) play only. The editor's toolbar **Lite** button
+  (`#openInLite`, `openInLite` in groove_writer) opens the groove there (`lite.html` + the page's link;
+  Cloudflare redirects it to `/lite`, the query kept), asking first with the alphabet on; `lite.html` is in
+  `scripts/build-www.mjs` for the apps.
 
 Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` etc.),
 `grooves.js` (built-in groove library).

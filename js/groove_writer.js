@@ -6285,6 +6285,20 @@ function GrooveWriter() {
     }
   };
 
+  // Infinity Drumming, 2026: the groove in Scribe Lite (lite.html), as its "Open in
+  // Infinity Scribe" brings one back: the same link, so nothing is lost either way. Lite
+  // plays a groove alone, so with the alphabet on it asks first.
+  root.openInLite = function () {
+    if (
+      class_permutation_type != 'none' &&
+      !window.confirm('Scribe Lite plays the groove without the Alphabet. Open it in Lite?')
+    )
+      return;
+    var url = get_FullURLForPage();
+    var query = url.indexOf('?') >= 0 ? url.slice(url.indexOf('?')) : '';
+    window.location.href = 'lite.html' + query;
+  };
+
   // public function.
   // This function initializes the data for the groove Scribe web page
   // Auto-scroll on / off (metronome Options), remembered in this browser
