@@ -69,8 +69,14 @@ function fillContainer(id, html) {
 if (!utils.grooveDBAuthoring) {
   replaceSlot(
     'viewEditSwitchSlot',
-    '<span class="left-button" id="viewEditSwitch" onclick="myGrooveWriter.swapViewEditMode();">' +
-      '<span class="left-button-content"><span id="view-edit-switch"><i class="fa fa-pencil"></i> Edit</span></span></span>'
+    // (Infinity Drumming, 2026) the views in one menu: Edit, Practice (the music, the counting
+    // and the play bar: the old Student view, Mode=view in links) and Scribe Lite
+    '<span class="phoneSelectWrap" id="viewSelectWrap" title="Edit the groove, practise it, or open it in Scribe Lite">' +
+      '<select id="viewSelect" aria-label="View" autocomplete="off" onchange="myGrooveWriter.setView(this.value);">' +
+      '<option value="edit" title="Every tool, to write and change the groove">View: Edit</option>' +
+      '<option value="practice" title="Just the music, the counting and the play bar">View: Practice</option>' +
+      '<option value="lite" title="This groove in Scribe Lite: big buttons, plain words">View: Lite</option>' +
+      '</select></span>'
   );
 }
 if (utils.is_touch_device()) {

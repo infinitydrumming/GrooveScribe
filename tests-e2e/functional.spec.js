@@ -1466,9 +1466,11 @@ test.describe('how long it takes to play', () => {
   });
 });
 
-// Infinity Drumming, 2026: the toolbar's Lite button and Lite's way back carry the same groove
+// Infinity Drumming, 2026: the toolbar's View menu (Edit, Practice, Lite) and Lite's way back
 test.describe('Scribe Lite and back', () => {
-  test('the Lite button opens the groove in Lite, and Lite brings it back', async ({ page }) => {
+  test('View: Practice hides the editing tools, View: Lite opens the groove in Lite, and Lite brings it back', async ({
+    page,
+  }) => {
     await loadGroove(
       page,
       grooveUrl(
@@ -1477,7 +1479,14 @@ test.describe('Scribe Lite and back', () => {
           '&K=|o-------o-------|o-------o-o-----|'
       )
     );
-    await Promise.all([page.waitForURL(/lite\.html/), page.click('#openInLite')]);
+    expect(await page.inputValue('#viewSelect')).toBe('edit');
+    await page.selectOption('#viewSelect', 'practice');
+    expect(await page.evaluate(() => location.search)).toContain('Mode=view');
+    expect(await page.isVisible('#undoButton')).toBe(false); // (an editing tool)
+    await page.selectOption('#viewSelect', 'edit');
+    expect(await page.isVisible('#undoButton')).toBe(true);
+
+    await Promise.all([page.waitForURL(/lite\.html/), page.selectOption('#viewSelect', 'lite')]);
     await page.waitForSelector('#liteMusic svg');
     expect(await page.inputValue('#liteTitle')).toBe('Lite trip');
     expect(await page.textContent('#liteTempo')).toBe('92');

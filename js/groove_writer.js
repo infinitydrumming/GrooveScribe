@@ -6263,37 +6263,42 @@ function GrooveWriter() {
     });
   };
 
-  // the view switch: the student view hides the editing tools (Infinity Drumming, 2026)
-  var STUDENT_VIEW_LABEL = '<i class="fa fa-eye"></i> Student<span class="longLabel"> view</span>';
-  var EDIT_VIEW_LABEL = '<i class="fa fa-pencil"></i> Edit';
+  // The views (Infinity Drumming, 2026), in the toolbar's View menu: Edit, Practice (the
+  // editing tools hidden: just the music, the counting and the play bar; "Mode=view" in
+  // links, the old Student view) and Scribe Lite.
+  function showViewChoice() {
+    var select = /** @type {HTMLSelectElement | null} */ (document.getElementById('viewSelect'));
+    if (select) select.value = root.myGrooveUtils.viewMode ? 'practice' : 'edit';
+  }
   root.swapViewEditMode = function (dontUpdateURL) {
-    var view_edit_button = document.getElementById('view-edit-switch');
-
     if (root.myGrooveUtils.viewMode) {
       showHideCSS_ClassDisplay('.edit-block', true, true, 'block'); // show
-
-      if (view_edit_button) view_edit_button.innerHTML = STUDENT_VIEW_LABEL;
       root.myGrooveUtils.viewMode = false;
-
-      if (!dontUpdateURL) root.updateCurrentURL();
     } else {
       showHideCSS_ClassDisplay('.edit-block', true, false, 'block'); // hide
-
-      if (view_edit_button) view_edit_button.innerHTML = EDIT_VIEW_LABEL;
       root.myGrooveUtils.viewMode = true;
-      if (!dontUpdateURL) root.updateCurrentURL();
     }
+    showViewChoice();
+    if (!dontUpdateURL) root.updateCurrentURL();
   };
 
-  // Infinity Drumming, 2026: the groove in Scribe Lite (lite.html), as its "Open in
-  // Infinity Scribe" brings one back: the same link, so nothing is lost either way. Lite
-  // plays a groove alone, so with the alphabet on it asks first.
+  // a choice from the View menu
+  root.setView = function (view) {
+    if (view == 'lite') root.openInLite();
+    else if ((view == 'practice') != !!root.myGrooveUtils.viewMode) root.swapViewEditMode();
+  };
+
+  // The groove in Scribe Lite (lite.html), as its "Open in Infinity Scribe" brings one
+  // back: the same link, so nothing is lost either way. Lite plays a groove alone, so
+  // with the alphabet on it asks first.
   root.openInLite = function () {
     if (
       class_permutation_type != 'none' &&
       !window.confirm('Scribe Lite plays the groove without the Alphabet. Open it in Lite?')
-    )
+    ) {
+      showViewChoice(); // (the menu back on the view it was)
       return;
+    }
     var url = get_FullURLForPage();
     var query = url.indexOf('?') >= 0 ? url.slice(url.indexOf('?')) : '';
     window.location.href = 'lite.html' + query;
@@ -6331,6 +6336,9 @@ function GrooveWriter() {
     // if Mode != "view" put into edit mode  (we default to view mode to prevent screen flicker)
     if ('view' != root.myGrooveUtils.getQueryVariableFromURL('Mode', 'edit'))
       root.swapViewEditMode(true);
+    showViewChoice();
+    // back from Lite (the page kept in the browser's memory): the menu shows the view again
+    window.addEventListener('pageshow', showViewChoice);
 
     // set the background and text color of the current subdivision
     selectButton(document.getElementById('subdivision_' + class_notes_per_measure + 'ths'));
