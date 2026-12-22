@@ -8,7 +8,7 @@
  *
  * Loaded after infinity_theme.css, only by index.html (the embed pages keep their
  * own look).  Every element keeps its id and job; only where it sits and how it
- * looks change.  Parts hidden in the student view are .edit-block, which the
+ * looks change.  Parts hidden in the practice view are .edit-block, which the
  * editor shows and hides with an inline "display", so their display isn't forced
  * here. */
 
@@ -685,7 +685,7 @@ body,
   #countSelectWrap {
     order: 5;
   }
-  #viewEditSwitch {
+  #viewSelectWrap {
     order: 6;
   }
   #advancedEditAnchor {
@@ -1425,7 +1425,8 @@ body,
 /* the Click menu replaces the metronome's row of buttons everywhere (it has more
    choices than fit); the Notes menu replaces the Notes buttons on phones */
 #clickSelectWrap,
-#countSelectWrap {
+#countSelectWrap,
+#viewSelectWrap {
   display: inline-flex;
 }
 #metronomeLabel,

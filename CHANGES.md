@@ -11,6 +11,16 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-23 — The View menu: Edit, Practice and Lite
+
+- The toolbar's Student view switch is now a **View** menu like the Click and Count menus:
+  **Edit** (every tool), **Practice** (the old Student view: just the music, the counting and
+  the play bar; links still say `Mode=view`) and **Lite**, which opens the groove being written
+  in Scribe Lite with the same link, as Lite's "Open in Infinity Scribe" brings one back. With
+  the alphabet on, Lite asks first, as it plays the groove alone; back from Lite, the menu shows
+  the view again (`js/main.js`, `js/groove_writer.js`, `css/infinity_layout.css`,
+  `gscribe_help.html`; `lite.html` added to the app build, `scripts/build-www.mjs`).
+
 ## 2026-12-22 — How long it takes to play
 
 - **Length** in the play bar, beside the time played: how long what's written takes to play,

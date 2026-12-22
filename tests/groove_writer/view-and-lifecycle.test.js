@@ -48,41 +48,61 @@ function makeMidiMock() {
 describe('GrooveWriter view & lifecycle', () => {
   describe('swapViewEditMode', () => {
     // toggles root.myGrooveUtils.viewMode, shows/hides ".edit-block" elements
-    // (via the module-private showHideCSS_ClassDisplay helper), relabels
-    // #view-edit-switch, and (unless dontUpdateURL) calls root.updateCurrentURL.
+    // (via the module-private showHideCSS_ClassDisplay helper), shows the view in the
+    // toolbar's View menu (#viewSelect: edit / practice), and (unless dontUpdateURL)
+    // calls root.updateCurrentURL.
 
     it('starts in view mode (viewMode=true) on a fresh instance', async () => {
       const gw = await newGrooveWriter();
       expect(gw.myGrooveUtils.viewMode).toBe(true);
     });
 
-    it('first call flips to edit mode: shows .edit-block, relabels the button to "Student view"', async () => {
+    it('first call flips to edit mode: shows .edit-block, the View menu shows Edit', async () => {
       const gw = await newGrooveWriter();
-      document.body.innerHTML = '<span id="view-edit-switch"></span><div class="edit-block"></div>';
+      document.body.innerHTML =
+        '<select id="viewSelect"><option value="edit"></option><option value="practice"></option>' +
+        '<option value="lite"></option></select><div class="edit-block"></div>';
       gw.updateCurrentURL = vi.fn();
 
       gw.swapViewEditMode(true);
 
       expect(gw.myGrooveUtils.viewMode).toBe(false);
-      expect(document.getElementById('view-edit-switch').innerHTML).toBe(
-        '<i class="fa fa-eye"></i> Student<span class="longLabel"> view</span>'
-      );
+      expect(document.getElementById('viewSelect').value).toBe('edit');
       expect(document.querySelector('.edit-block').style.display).toBe('block');
     });
 
-    it('second call flips back to view mode: hides .edit-block, relabels the button to "Edit"', async () => {
+    it('second call flips back to view mode: hides .edit-block, the View menu shows Practice', async () => {
       const gw = await newGrooveWriter();
-      document.body.innerHTML = '<span id="view-edit-switch"></span><div class="edit-block"></div>';
+      document.body.innerHTML =
+        '<select id="viewSelect"><option value="edit"></option><option value="practice"></option>' +
+        '<option value="lite"></option></select><div class="edit-block"></div>';
       gw.updateCurrentURL = vi.fn();
 
       gw.swapViewEditMode(true);
       gw.swapViewEditMode(true);
 
       expect(gw.myGrooveUtils.viewMode).toBe(true);
-      expect(document.getElementById('view-edit-switch').innerHTML).toBe(
-        '<i class="fa fa-pencil"></i> Edit'
-      );
+      expect(document.getElementById('viewSelect').value).toBe('practice');
       expect(document.querySelector('.edit-block').style.display).toBe('none');
+    });
+
+    it('the View menu sets the view: Practice, then Edit (a choice already on changes nothing)', async () => {
+      const gw = await newGrooveWriter();
+      document.body.innerHTML =
+        '<select id="viewSelect"><option value="edit"></option><option value="practice"></option>' +
+        '<option value="lite"></option></select><div class="edit-block"></div>';
+      gw.updateCurrentURL = vi.fn();
+      gw.swapViewEditMode(true); // (edit, as a page without Mode=view opens)
+
+      gw.setView('practice');
+      expect(gw.myGrooveUtils.viewMode).toBe(true);
+      expect(document.querySelector('.edit-block').style.display).toBe('none');
+      gw.setView('practice');
+      expect(gw.myGrooveUtils.viewMode).toBe(true);
+      gw.setView('edit');
+      expect(gw.myGrooveUtils.viewMode).toBe(false);
+      expect(document.getElementById('viewSelect').value).toBe('edit');
+      expect(gw.updateCurrentURL).toHaveBeenCalledTimes(2);
     });
 
     it('calls root.updateCurrentURL unless dontUpdateURL is truthy', async () => {
@@ -98,9 +118,9 @@ describe('GrooveWriter view & lifecycle', () => {
       expect(gw.updateCurrentURL).not.toHaveBeenCalled();
     });
 
-    it('does not throw when #view-edit-switch is absent from the DOM (null-guarded)', async () => {
+    it('does not throw when the View menu is absent from the DOM (null-guarded)', async () => {
       const gw = await newGrooveWriter();
-      document.body.innerHTML = '<div class="edit-block"></div>'; // no #view-edit-switch
+      document.body.innerHTML = '<div class="edit-block"></div>'; // no #viewSelect
       gw.updateCurrentURL = vi.fn();
 
       expect(() => gw.swapViewEditMode(true)).not.toThrow();
@@ -371,7 +391,7 @@ describe('GrooveWriter view & lifecycle', () => {
     // slice of DOM + GrooveUtils state:
     //   setupWriterHotKeys() -> setupPermutationMenu() (needs #permutationAnchor)
     //   -> setTimeSigLabel() (needs #timeSigLabel)
-    //   -> swapViewEditMode(true) (needs .edit-block, optionally #view-edit-switch)
+    //   -> swapViewEditMode(true) (needs .edit-block, optionally #viewSelect)
     //   -> selectButton(#subdivision_<N>ths)
     //   -> myGrooveUtils.AddMidiPlayerToPage("midiPlayer", ...) (needs #midiPlayer)
     //   -> set_Default_notes(window.location.search) (needs the note-grid DOM,
@@ -433,7 +453,7 @@ describe('GrooveWriter view & lifecycle', () => {
       buildGridDOM(gw, 1); // note grid + #tuneTitle/#tuneAuthor/#tuneComments/#showLegend
 
       document.body.innerHTML +=
-        '<span id="view-edit-switch"></span>' +
+        '<select id="viewSelect"><option value="edit"></option><option value="practice"></option></select>' +
         '<div class="edit-block"></div>' +
         '<span id="timeSigLabel"></span>' +
         '<span id="permutationAnchor"></span>' +
