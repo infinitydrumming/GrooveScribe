@@ -119,6 +119,28 @@ export function velocitiesOf(midiUrl, note) {
     .map((event) => event.body[1]);
 }
 
+// how long a MIDI data URL plays, in quarter notes (its longest track's deltas, over its ticks a quarter)
+export function midiQuarterNotes(midiUrl) {
+  const bytes = Buffer.from(midiUrl.slice(midiUrl.indexOf(',') + 1), 'base64');
+  const ticks = Math.max(
+    ...midiEvents(midiUrl).map((events) => events.reduce((sum, event) => sum + event.delta, 0))
+  );
+  return ticks / bytes.readUInt16BE(12);
+}
+
+// the MIDI of the round Play loads first, captured without playing it (no sounds needed)
+export function firstRoundMidi(page) {
+  return page.evaluate(() => {
+    const gu = window.myGrooveWriter.myGrooveUtils;
+    const midi = [];
+    const load = gu.loadMIDIFromURL;
+    gu.loadMIDIFromURL = (url) => midi.push(url);
+    gu.midiEventCallbacks.loadMidiDataEvent(gu, true);
+    gu.loadMIDIFromURL = load;
+    return midi[0];
+  });
+}
+
 // how many cursor markers a MIDI data URL has
 export function cursorMarkers(midiUrl) {
   return midiEvents(midiUrl).flat().filter(isCursorMarker).length;

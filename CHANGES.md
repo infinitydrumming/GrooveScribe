@@ -11,6 +11,17 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-22 — How long it takes to play
+
+- **Length** in the play bar, beside the time played: how long what's written takes to play,
+  worked out before Play is pressed, so lessons can be planned. One time through the playing
+  order (sections and their repeats, Play each, trade bars, practised bars, the whole alphabet
+  run; each bar as long as its time signature) at the tempo, with the count-in; with the
+  practice timer on, the time until it stops (to the end of the bar the time runs out in, and
+  the closing crash). It updates with every change and every tempo change, and a tap shows
+  what's in it (`js/groove_writer.js`, `js/practiceTimer.js`: `practiceLengthMs`, `lengthText`,
+  `css/infinity_layout.css`, `gscribe_help.html`).
+
 ## 2026-12-15 — Infinity Scribe Lite
 
 - A one-page, plain-words version of the editor for people who'd rather not use a

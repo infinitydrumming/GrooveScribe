@@ -17,8 +17,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **1336 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
-| `npm run test:e2e`     | Playwright golden-master — **150 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **1341 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
+| `npm run test:e2e`     | Playwright golden-master — **151 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~75 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~172 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -403,6 +403,12 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   32 dB down to ppp's 3 (velocities are whole numbers) is shared about evenly: `GAINS` give a normal note 3, 5,
   9, 16, 28, 48, 78, 123 (4–5 dB a level; ff about a groove without dynamics). 2–3 dB steps all through (18 dB)
   were too alike on a phone; small steps at the top ran the loud levels together.
+- **The play bar's Length** (`grooveLength` in groove_writer, `#grooveLength` beside the time played): how long
+  what's written takes to play, before Play: one time through the bars the groove / click cycles count through
+  (`grooveClickSequenceLength`, `sequenceBar`, each bar's `roundBarMs`: the practice timer's own sums), plus a count-in
+  bar (the groove's meter); with the practice timer on, `practiceLengthMs` (as `barsBeforePracticeEnds` ends it) and the
+  closing crash. Shown again with every `updateCurrentURL` and tempo change (no music is built); a tap shows what's in
+  it (`#grooveLengthDetails`). The functional E2E checks it against the round Play loads (`MIDI.Player.endTime`).
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own
   storage. Anything that lays the grid out again (add / remove / paste / "Add a copy") goes through

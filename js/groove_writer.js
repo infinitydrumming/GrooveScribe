@@ -108,6 +108,8 @@ import {
   practiceLimitToText,
   barsBeforePracticeEnds,
   practiceLeftText,
+  practiceLengthMs,
+  lengthText,
   speedUpStepsDue,
 } from './practiceTimer.js';
 import * as _perm from './permutations.js';
@@ -1794,6 +1796,7 @@ function GrooveWriter() {
       // update the Main URL to show the new tempo
       root.updateCurrentURL();
     }, 300);
+    showGrooveLength(); // (the length, straight away)
     scheduleTempoAtNextBar();
     if (class_play_along) class_play_along.tempoChanged(); // (the song's speed)
   };
@@ -4361,6 +4364,7 @@ function GrooveWriter() {
 
     if (!newTitle) newTitle = class_app_title;
 
+    showGrooveLength(); // (Infinity Drumming, 2026: how long it takes to play)
     document.title = newTitle;
     try {
       window.history.replaceState(null, newTitle, newURL);
@@ -6337,6 +6341,7 @@ function GrooveWriter() {
 
     // load the groove from the URL data if it was passed in.
     set_Default_notes(window.location.search);
+    showGrooveLength();
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
       var midiURL;
@@ -6693,24 +6698,159 @@ function GrooveWriter() {
     showPracticeStatus(-1);
   }
 
-  function practiceStatusElement() {
-    var element = document.getElementById('practiceTimerStatus');
-    if (element) return element;
+  // The time played, with the length and the practice timer beside it (one over
+  // the other on a phone, leaving room for the "Practise bars" box)
+  function playTimeGroup() {
     var playTime = document.getElementById(
       'MIDIPlayTime' + root.myGrooveUtils.grooveUtilsUniqueIndex
     );
-    if (!playTime || !playTime.parentNode) return null;
+    var parent = /** @type {HTMLElement | null} */ (playTime && playTime.parentElement);
+    if (!parent) return null;
+    if (parent.className == 'playTimeAndTimer') return parent;
+    var group = document.createElement('span');
+    group.className = 'playTimeAndTimer';
+    parent.insertBefore(group, playTime);
+    group.appendChild(playTime);
+    return group;
+  }
+
+  function practiceStatusElement() {
+    var element = document.getElementById('practiceTimerStatus');
+    if (element) return element;
+    var group = playTimeGroup();
+    if (!group) return null;
     element = document.createElement('span');
     element.id = 'practiceTimerStatus';
     element.className = 'practiceTimerStatus';
-    // with the time played (one over the other on a phone, leaving room for the
-    // "Practise bars" box)
-    var both = document.createElement('span');
-    both.className = 'playTimeAndTimer';
-    playTime.parentNode.insertBefore(both, playTime);
-    both.appendChild(playTime);
-    both.appendChild(element);
+    group.appendChild(element);
     return element;
+  }
+
+  // --- How long it takes to play (Infinity Drumming, 2026) ----------------------
+  // Worked out from what's written, before Play is pressed: one time through the
+  // playing order (each bar as long as its time signature, at the tempo: the same
+  // sums as the practice timer's), with the count-in; with the practice timer on,
+  // until the timer stops it. Notes don't change it; bars, sections, repeats, the
+  // count-in, the timer and the tempo do, so it's shown again with every link
+  // update and tempo change. It only adds up bar lengths (no music or sound is
+  // built), so it costs next to nothing.
+
+  function grooveLength() {
+    var length = grooveClickSequenceLength();
+    var barMs = [];
+    for (var b = 0; b < length; b++) barMs.push(roundBarMs({ bar: sequenceBar(b) }));
+    var tempo = root.myGrooveUtils.getTempo();
+    var once = sumOf(barMs);
+    var countIn = class_metronome_count_in_active
+      ? (((class_num_beats_per_measure * 4) / class_note_value_per_measure) * 60000) / tempo
+      : 0;
+    var timed = class_practice_limit
+      ? practiceLengthMs(class_practice_limit, barMs) + practiceEndingMs()
+      : null;
+    return {
+      bars: length,
+      tempo: tempo,
+      once: once,
+      countIn: countIn,
+      timed: timed,
+      total: countIn + (timed === null ? once : timed),
+    };
+  }
+
+  function grooveLengthElement() {
+    var element = document.getElementById('grooveLength');
+    if (element) return element;
+    var group = playTimeGroup();
+    if (!group) return null;
+    var button = document.createElement('button');
+    button.type = 'button';
+    element = button;
+    element.id = 'grooveLength';
+    element.className = 'grooveLength';
+    element.onclick = function (event) {
+      event.stopPropagation();
+      toggleGrooveLengthDetails();
+    };
+    var playTime = group.firstChild;
+    group.insertBefore(element, playTime ? playTime.nextSibling : null);
+    return element;
+  }
+
+  function showGrooveLength() {
+    var element = grooveLengthElement();
+    if (!element) return;
+    var length = grooveLength();
+    element.innerHTML =
+      '<span class="grooveLengthLabel">Length</span> <span>' + lengthText(length.total) + '</span>';
+    element.title = 'How long it takes to play: tap for the details';
+    element.setAttribute(
+      'aria-label',
+      'Length ' + lengthText(length.total) + ': tap for the details'
+    );
+    var details = document.getElementById('grooveLengthDetails');
+    if (details && !details.hidden) details.innerHTML = grooveLengthDetailsHTML(length);
+  }
+
+  function grooveLengthDetailsHTML(length) {
+    var bars = length.bars + (length.bars == 1 ? ' bar' : ' bars');
+    var lines = [
+      '<b>Takes ' + lengthText(length.total) + ' to play</b>',
+      'One time through: ' +
+        lengthText(length.once) +
+        ' (' +
+        bars +
+        ' at ' +
+        length.tempo +
+        ' bpm)',
+    ];
+    if (length.countIn) lines.push('Count-in: ' + lengthText(length.countIn));
+    if (length.timed !== null) {
+      lines.push(
+        'Practice timer: ' +
+          practiceLimitLabel(class_practice_limit) +
+          ', then it stops (' +
+          lengthText(length.timed) +
+          ' to the end of its bar)'
+      );
+      if (class_metronome_auto_speed_up_active && class_practice_limit.unit == 'bars')
+        lines.push('Speed up is on: it ends a little sooner');
+    } else {
+      lines.push('Then it goes round again until you stop it');
+      if (class_metronome_auto_speed_up_active)
+        lines.push('Speed up is on: each time round after the first is quicker');
+    }
+    return lines
+      .map(function (line) {
+        return '<div>' + line + '</div>';
+      })
+      .join('');
+  }
+
+  function closeGrooveLengthDetails() {
+    var details = document.getElementById('grooveLengthDetails');
+    if (details) details.hidden = true;
+    document.removeEventListener('click', closeGrooveLengthDetails);
+  }
+
+  function toggleGrooveLengthDetails() {
+    var details = document.getElementById('grooveLengthDetails');
+    if (details && !details.hidden) {
+      closeGrooveLengthDetails();
+      return;
+    }
+    if (!details) {
+      details = document.createElement('div');
+      details.id = 'grooveLengthDetails';
+      details.className = 'grooveLengthDetails';
+      details.setAttribute('role', 'status');
+      document.body.appendChild(details);
+    }
+    details.innerHTML = grooveLengthDetailsHTML(grooveLength());
+    var player = document.getElementById('midiPlayer');
+    var top = player ? player.getBoundingClientRect().top : window.innerHeight;
+    details.style.bottom = Math.max(window.innerHeight - top + 8, 8) + 'px';
+    details.hidden = false;
+    document.addEventListener('click', closeGrooveLengthDetails); // (the next tap anywhere)
   }
 
   function practiceLimitLabel(limit) {
@@ -6769,6 +6909,7 @@ function GrooveWriter() {
     root.metronomeOptionsMenuSetSelectedState();
     root.myGrooveUtils.midiNoteHasChanged(); // the next time round may be the last
     showPracticeStatus(-1);
+    showGrooveLength();
     if (!fromLink) root.updateCurrentURL(); // the timer is part of the link
   }
 
@@ -9225,6 +9366,7 @@ function GrooveWriter() {
       class_applying_link_settings = false;
     }
     root.metronomeOptionsMenuSetSelectedState();
+    showGrooveLength(); // (its count-in, timer and practise bars)
   }
 
   // --- the instructions ---

@@ -2293,3 +2293,66 @@ body.selectingNotes #measureContainer .notes-row-container {
   font-weight: bold;
   color: #5b3fa0;
 }
+
+/* How long it takes to play (Infinity Drumming, 2026): beside the time played,
+ * worked out before Play; a tap shows what's in it */
+#midiPlayer .grooveLength {
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--id-text-on-dark);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#midiPlayer .grooveLength:focus-visible {
+  background: var(--id-navy-700);
+}
+@media (hover: hover) {
+  #midiPlayer .grooveLength:hover {
+    background: var(--id-navy-700);
+  }
+}
+#midiPlayer .grooveLengthLabel {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--id-text-on-dark-2);
+}
+.grooveLengthDetails {
+  position: fixed;
+  left: 12px;
+  z-index: 1000;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--id-navy-900);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  font-family: Lato, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.grooveLengthDetails b {
+  font-size: 17px;
+}
+/* a phone: "LENGTH" over the time, no wider than the time played (room for the tempo slider) */
+@media (max-width: 560px) {
+  #midiPlayer .grooveLength {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    font-size: 15px;
+    line-height: 1.05;
+  }
+  #midiPlayer .grooveLengthLabel {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+}
