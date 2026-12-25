@@ -11,6 +11,20 @@ As GPL v2 section 2(a) asks, this file records what was changed and when. Every
 modified source file also carries a short "Modified by Infinity Drumming" notice.
 The original copyright notices and credits are unchanged.
 
+## 2026-12-25 — Playing from a bar, and repeats up to ×32
+
+- A bar's **▶** (orange, first among its tools in the grid) starts playback from that bar, again
+  from it if playing: the playing order from the first time that bar plays (its sections, repeats
+  and "Play each bar" kept), round again from there, the music still the whole groove. **From bar
+  9 ✕** in the play bar (beside the Practise bars box; "From 9" under it on a phone) shows it and
+  goes back to bar 1; Length, the rep counter and the cursor follow. Not saved in the link; not
+  with the alphabet, which has its own bars (`js/groove_writer.js`: `grooveRun` from
+  `wholeGrooveRun` through `fromStartBar`; `js/viewHtml.js`, `css/infinity_layout.css`,
+  `gscribe_help.html`).
+- "Play each bar" (the alphabet's and a groove's), a section's repeats and the times in a typed
+  bar order go up to **×32** (`MAX_PLAY_EACH` in `js/practiceSettings.js`, `MAX_SECTION_REPEATS`
+  in `js/sections.js`, `MAX_ORDER_TIMES` in `js/permutations.js`).
+
 ## 2026-12-23 — The View menu: Edit, Practice and Lite
 
 - The toolbar's Student view switch is now a **View** menu like the Click and Count menus:

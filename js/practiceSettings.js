@@ -27,6 +27,8 @@
 
 /** The most bars between speed-ups (the speed-up pop-up's bars box). */
 export var MAX_SPEED_UP_BARS = 999;
+/** The most times "Play each bar" plays each (the alphabet's and a groove's). */
+export var MAX_PLAY_EACH = 32;
 /** The offset click starts (1 is the normal one). */
 var CLICK_STARTS = ['1', 'E', 'AND', 'A', 'ROTATE', 'TI', 'TA'];
 /** The lines that can be muted, as the mute buttons name them. */
@@ -347,7 +349,7 @@ export function practiceSettingsToUrl(settings) {
  * @returns {EachBarSetting|undefined}
  */
 function eachBarFromUrl(get, trade) {
-  var times = whole(get('PlayEach', '1'), 1, 16, 1);
+  var times = whole(get('PlayEach', '1'), 1, MAX_PLAY_EACH, 1);
   if (times < 2 && !trade) return undefined;
   /** @type {EachBarSetting} */
   var eachBar = { times: times, trade: trade || null };
@@ -368,7 +370,7 @@ export function practiceSettingsFromUrl(get) {
     settings.permutation = {
       type: type,
       boxes: String(get('PermSet', '')).replace(/[^01]/g, ''),
-      playEach: whole(get('PlayEach', '1'), 1, 16, 1),
+      playEach: whole(get('PlayEach', '1'), 1, MAX_PLAY_EACH, 1),
       bars: barsFromUrl(get('PermBars', ''), true),
       fatBack: get('FatBack', '0') == '1',
       ostinato: whole(get('Ostinato', '1'), 1, 99, 1),
