@@ -32,7 +32,7 @@ export function sectionName(text) {
   return name[1].toUpperCase() + (number ? String(number) : '');
 }
 /** The most times a section plays before the next. */
-export var MAX_SECTION_REPEATS = 16;
+export var MAX_SECTION_REPEATS = 32;
 
 /**
  * The sections: each run of bars in a row with the same letter.

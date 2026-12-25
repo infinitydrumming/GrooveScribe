@@ -1672,7 +1672,7 @@ export function barListToText(bars, separator) {
 }
 
 /** The most times one bar of an order plays (as "Play each bar" goes). */
-var MAX_ORDER_TIMES = 16;
+var MAX_ORDER_TIMES = 32;
 
 /**
  * Infinity Drumming, 2026: the bars to practise as typed, in the order they play:

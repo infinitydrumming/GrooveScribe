@@ -2357,3 +2357,52 @@ body.selectingNotes #measureContainer .notes-row-container {
     letter-spacing: 0.04em;
   }
 }
+
+/* Play from a bar (Infinity Drumming, 2026): a bar's ▶ among its tools (first, orange
+ * as the play button), lit while playback starts from it; and in the play bar, the
+ * start bar as a chip that goes back to bar 1 */
+#measureContainer .playFromBarButton {
+  order: -2;
+  font-size: 14px;
+  color: #d98200;
+  cursor: pointer;
+}
+#measureContainer .playFromBarButton:hover {
+  color: var(--id-navy-900);
+}
+#measureContainer .playFromBarButton.on {
+  padding: 0 7px;
+  border-radius: 10px;
+  color: #fff;
+  background: #d98200;
+}
+#measureContainer .notPractised .playFromBarButton {
+  display: none;
+}
+#midiPlayer .startBarChip {
+  flex: none;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1.5px solid var(--id-amber);
+  border-radius: 999px;
+  background: var(--id-navy-700);
+  color: var(--id-amber);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#midiPlayer .startBarChip:hover {
+  background: var(--id-navy-900);
+}
+@media (max-width: 560px) {
+  /* under the Bars box, as narrow (room for the tempo slider) */
+  #midiPlayer .startBarChip {
+    height: 22px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 1;
+  }
+}

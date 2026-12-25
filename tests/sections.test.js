@@ -51,7 +51,7 @@ describe('sections', () => {
     // out of range, unknown or too many repeats: kept inside what there is
     expect(sectionsFromUrl('a2-9x99,Z1,B,!1', 3)).toEqual({
       letters: ['Z', 'A', 'A'],
-      repeats: [1, 16, 16],
+      repeats: [1, 32, 32],
     });
   });
 

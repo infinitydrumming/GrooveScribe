@@ -690,7 +690,7 @@ describe('an order of bars', () => {
     expect(order('1-4 1-4 7')).toEqual(['1', '2', '3', '4', '1', '2', '3', '4', '7']);
     expect(order('6-3')).toEqual(['6', '5', '4', '3']);
     expect(order('3 - 5 x 2, 1×4, 2*2')).toEqual(['3x2', '4x2', '5x2', '1x4', '2x2']);
-    expect(order('1x40 13 2', 12)).toEqual(['1x16', '2']); // (16 times at most; bars past the run left out)
+    expect(order('1x40 13 2', 12)).toEqual(['1x32', '2']); // (32 times at most; bars past the run left out)
   });
 
   it('knows a plain list of bars, which plays as practised bars always have', () => {

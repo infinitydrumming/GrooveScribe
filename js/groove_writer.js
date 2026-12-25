@@ -6817,7 +6817,9 @@ function GrooveWriter() {
     var bars = length.bars + (length.bars == 1 ? ' bar' : ' bars');
     var lines = [
       '<b>Takes ' + lengthText(length.total) + ' to play</b>',
-      'One time through: ' +
+      'One time through' +
+        (startBar() ? ' from bar ' + (startBar() + 1) : '') +
+        ': ' +
         lengthText(length.once) +
         ' (' +
         bars +
@@ -7785,8 +7787,111 @@ function GrooveWriter() {
   // The groove's bars as they play, each a step: { bar (0-based), rep, times,
   // inBlock (which bar of its block) }, or for a trade bar { bar, trade (which of
   // them), tradeTime }, and its `entry` (the block of the order it plays with: a bar,
-  // or so many bars at a time); [] when that's every bar once, in order
+  // or so many bars at a time); [] when that's every bar once, in order. From the
+  // start bar when one is chosen ("Play from this bar").
   function grooveRun() {
+    return fromStartBar(wholeGrooveRun());
+  }
+
+  // --- Play from a bar (Infinity Drumming, 2026) ------------------------------------
+  // A bar's ▶ starts playback there: the playing order from the first time that bar
+  // plays (its sections, repeats and "Play each" kept), round again from there. Not in
+  // the link; "From bar 9 ✕" in the play bar shows it and goes back to bar 1.
+  var class_start_bar = 0; // (0-based; 0: from the start)
+
+  // the start bar in effect: one of the groove's bars (not with a permutation, which
+  // has its own bars in the play bar's box) that the playing order reaches, past its start
+  function startBar() {
+    if (class_permutation_type != 'none') return 0;
+    if (class_start_bar <= 0 || class_start_bar >= class_number_of_measures) return 0;
+    var run = wholeGrooveRun();
+    var steps = run.length ? run : allBars().map(barStep);
+    var at = steps.findIndex(function (step) {
+      return step.bar == class_start_bar;
+    });
+    return at > 0 ? class_start_bar : 0;
+  }
+
+  function barStep(bar) {
+    return { bar: bar, rep: 0, times: 1 };
+  }
+
+  function fromStartBar(run) {
+    var start = startBar();
+    if (!start) return run;
+    var steps = run.length ? run : allBars().map(barStep);
+    return steps.slice(
+      steps.findIndex(function (step) {
+        return step.bar == start;
+      })
+    );
+  }
+
+  // a bar's ▶: play from it (again, from it, if playing already)
+  root.playFromBar = function (measureNum) {
+    setStartBar(measureNum - 1);
+    var gu = root.myGrooveUtils;
+    if (gu.isPlaying() || gu.isMIDIPaused) gu.stopMIDI_playback();
+    var play = document.getElementById('midiPlayImage' + gu.grooveUtilsUniqueIndex);
+    if (play) play.click(); // (as the play button: says so while the sounds load)
+  };
+
+  // "From bar 9 ✕": from bar 1 again
+  root.clearStartBar = function () {
+    setStartBar(0);
+  };
+
+  function setStartBar(bar) {
+    class_start_bar = Math.max(0, bar);
+    resetGrooveClickPhase();
+    root.myGrooveUtils.midiNoteHasChanged(); // (the next time round plays from it)
+    showStartBar();
+    showGrooveLength();
+  }
+
+  // the play bar's chip and the bars' ▶ as the start bar has them
+  function showStartBar() {
+    var start = startBar();
+    var chip = startBarChip();
+    if (chip) {
+      chip.style.display = start ? '' : 'none';
+      chip.innerHTML = // ("From 9" on a phone)
+        'From <span class="longLabel">bar </span>' +
+        (start + 1) +
+        ' <i class="fa fa-times" aria-hidden="true"></i>';
+      chip.setAttribute(
+        'aria-label',
+        'Playing from bar ' + (start + 1) + ': play from bar 1 again'
+      );
+    }
+    var permutation = class_permutation_type != 'none';
+    for (var bar = 0; bar < class_number_of_measures; bar++) {
+      var button = document.getElementById('playFromBarButton' + (bar + 1));
+      if (!button) continue;
+      button.style.display = permutation ? 'none' : '';
+      button.classList.toggle('on', start > 0 && bar == start);
+    }
+  }
+
+  function startBarChip() {
+    var chip = document.getElementById('startBarChip');
+    if (chip) return chip;
+    var box = practiseBarsBox();
+    var option = box && document.getElementById('practiseBarsOption');
+    if (!option) return null;
+    var button = document.createElement('button');
+    button.type = 'button';
+    chip = button;
+    chip.id = 'startBarChip';
+    chip.className = 'startBarChip';
+    chip.title = 'Playing starts from this bar: tap to play from bar 1 again';
+    chip.onclick = root.clearStartBar;
+    option.appendChild(chip); // (beside the box; under it on a phone)
+    return chip;
+  }
+
+  // the whole playing order (from bar 1)
+  function wholeGrooveRun() {
     var order = plainPlayedBars();
     var each = grooveEach();
     var trade = grooveTradeBars();
@@ -8187,6 +8292,7 @@ function GrooveWriter() {
     }
     showTradeBars();
     showGrooveOptions();
+    showStartBar();
   }
 
   // The alphabet's lines in the grid, bar by bar (Infinity Drumming, 2026): the

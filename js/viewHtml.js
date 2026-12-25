@@ -10,6 +10,7 @@
 import { groupAt } from './beatNotes.js';
 import { constant_MAX_MEASURES } from './constants.js';
 import { SECTION_LETTERS, MAX_SECTION_REPEATS, MAX_SECTION_NUMBER } from './sections.js';
+import { MAX_PLAY_EACH } from './practiceSettings.js';
 
 // Whether the note at `slot` (from 0) ends a group on the grid: every
 // ctx.noteGrouping notes, or at ctx.groupEnds (the classic x/8 groups,
@@ -690,6 +691,13 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
   newHTML += dynamicsRowHTML(baseindex, indexStartForNotes, ctx);
 
   newHTML += '<span class="measureTools">';
+  // playback from this bar (Infinity Drumming, 2026)
+  newHTML +=
+    '<span title="Play from this bar" id="playFromBarButton' +
+    baseindex +
+    '" onClick="myGrooveWriter.playFromBar(' +
+    baseindex +
+    ')" class="playFromBarButton"><i class="fa fa-play"></i></span>';
   if (ctx.numberOfMeasures > 1)
     newHTML +=
       '<span title="Remove Measure" id="closeMeasureButton' +
@@ -965,7 +973,7 @@ function playEachHTML(repeats, repCounter, ids, block) {
       : '<label for="' + ids.prefix + 'Repeat">Play each bar</label> ');
   html +=
     '<select id="' + ids.prefix + 'Repeat" onchange="myGrooveWriter.' + ids.each + '(event)">';
-  for (var times = 1; times <= 16; times++)
+  for (var times = 1; times <= MAX_PLAY_EACH; times++)
     html +=
       '<option value="' +
       times +

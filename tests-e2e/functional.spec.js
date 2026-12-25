@@ -1505,3 +1505,41 @@ test.describe('Scribe Lite and back', () => {
     expect(back).toContain('K=|o-o-----o-------|o-------o-o-----|');
   });
 });
+
+// Infinity Drumming, 2026: a bar's ▶ plays from it, its sections' repeats kept; reps up to ×32
+test.describe('play from a bar', () => {
+  const groove =
+    '?TimeSig=4/4&Div=16&Tempo=80&Measures=4&Sections=A1-2x2,B3-4x3' +
+    '&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|' +
+    '&S=|----o-------o---|----o-------o---|----o-------o-o-|----o-------oooo|' +
+    '&K=|o-------o-------|o-------o-o-----|o-------o-------|o---o---o-------|';
+
+  test('plays from bar 3 (B ×3), and the chip goes back to bar 1', async ({ page }) => {
+    await loadGroove(page, grooveUrl(groove));
+    expect(await page.textContent('#grooveLength')).toBe('Length 0:30'); // A ×2, B ×3: 10 bars
+    expect(await page.isVisible('#startBarChip')).toBe(false);
+
+    await page.click('#playFromBarButton3');
+    expect(await page.textContent('#startBarChip')).toContain('From');
+    expect(await page.textContent('#startBarChip')).toContain('3');
+    expect(await page.getAttribute('#playFromBarButton3', 'class')).toContain('on');
+    expect(await page.textContent('#grooveLength')).toBe('Length 0:18'); // B ×3: 6 bars
+    // the round plays B's bars three times: 24 quarter notes (and a blank tick)
+    expect(midiQuarterNotes(await firstRoundMidi(page))).toBeCloseTo(24, 1);
+    // the music still writes every bar
+    expect(await page.evaluate(() => location.search)).not.toContain('PlayBars');
+
+    await page.click('#startBarChip');
+    expect(await page.isVisible('#startBarChip')).toBe(false);
+    expect(await page.textContent('#grooveLength')).toBe('Length 0:30');
+    expect(midiQuarterNotes(await firstRoundMidi(page))).toBeCloseTo(40, 1);
+  });
+
+  test('"Play each bar" and a section reach ×32', async ({ page }) => {
+    await loadGroove(page, grooveUrl(groove.replace('B3-4x3', 'B3-4x32') + '&PlayEach=32'));
+    expect(await page.inputValue('#GrooveRepeat')).toBe('32');
+    const search = decodeURIComponent(await page.evaluate(() => location.search));
+    expect(search).toContain('PlayEach=32');
+    expect(search).toContain('B3-4x32');
+  });
+});

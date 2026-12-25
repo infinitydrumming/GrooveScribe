@@ -18,7 +18,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **1342 pass** (8 "unhandled errors" from a tempo timer outliving its test's DOM are a known, pre-existing quirk)                                         |
-| `npm run test:e2e`     | Playwright golden-master — **152 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm run test:e2e`     | Playwright golden-master — **154 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~75 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~172 known errors baseline; changes should be typecheck-**neutral**                                                                       |
 | `npm run knip`         | no unused exports/files                                                                                                                                                      |
@@ -413,6 +413,12 @@ swung-8ths chapter in Scribe, 2026-10-29: his call each time, not a precedent.)
   bar (the groove's meter); with the practice timer on, `practiceLengthMs` (as `barsBeforePracticeEnds` ends it) and the
   closing crash. Shown again with every `updateCurrentURL` and tempo change (no music is built); a tap shows what's in
   it (`#grooveLengthDetails`). The functional E2E checks it against the round Play loads (`firstRoundMidi`, `midiQuarterNotes`).
+- **Play from a bar** (a bar's ▶, `playFromBar`; `#startBarChip` "From bar 9 ✕" in the play bar clears it): `grooveRun()`
+  is `fromStartBar(wholeGrooveRun())`, the whole order sliced from the first step of `class_start_bar` (`startBar()`: 0
+  when unset, with a permutation, or when the order doesn't reach that bar past its start; an all-in-order `[]` becomes
+  every bar first), so everything bar by bar (MIDI, cursor, rep counter, Length, the groove / click cycle) follows and the
+  music stays whole (written as played, with trade bars, from that bar). Not in the link; unset, every path is as before.
+  Repeats (`MAX_PLAY_EACH`, `MAX_SECTION_REPEATS`, `MAX_ORDER_TIMES`) go to ×32; trade times stay ×8, bars at a time 16.
 - **Bar copies** go to localStorage and the device clipboard (`Infinity Scribe bar {json}`, with an
   `at` time; paste takes the newer): each origin, home-screen app and private tab has its own
   storage. Anything that lays the grid out again (add / remove / paste / "Add a copy") goes through
